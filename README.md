@@ -1,6 +1,6 @@
 # Vertigo Wheel: Game Developer Demo
 
-A wheel of fortune risk game inspired by Critical Strike's card game, made with **Unity 6000.3.23f1**, C#, DOTween and TextMeshPro. Landscape, for Android.
+A wheel of fortune risk game inspired by Critical Strike's card game, made with **Unity 2021.3.45f2 LTS**, C#, DOTween and TextMeshPro. Landscape, for Android.
 
 **APK:** [Release v2.0](https://github.com/sevvaaal/VertigoWheelGame/releases) · **Video:** [`Media/vertigo_gameplay.mp4`](Media/vertigo_gameplay.mp4) (recorded from the Android build)
 
@@ -19,7 +19,7 @@ All three are the same moment of one Android run (zone 5, a safe zone), captured
 - A reward is added to the run's rewards panel and you move to the next zone. Rewards get better as the run goes on: **better wheels** unlock at later zones (see [Reward progression](#reward-progression)), and amounts grow +10% per zone.
 - **Every 5th zone** is a **safe zone**: a silver wheel without a bomb. **Every 30th zone** is a **super zone**: a golden wheel without a bomb and with special rewards.
 - **Bomb:** everything collected in this run is lost. **Restart** starts again from zone 1.
-- **Leave:** walk away with this run's rewards whenever the wheel is still. They go into the **wallet**, which is kept across runs while the app is open. The wallet panel lists currencies (Gold, Cash); collected items are kept in the wallet too, separately.
+- **Leave:** on a **safe or super zone**, while the wheel is still, walk away with this run's rewards. On normal zones the Leave button stays disabled. The rewards go into the **wallet**, which is kept across runs while the app is open. The wallet panel lists currencies (Gold, Cash); collected items are kept in the wallet too, separately.
 
 ## How to run
 - **Editor:** open `Assets/_Project/Scenes/GameScene` and press Play. Designed for landscape 1920x1080, scales to any landscape ratio.
@@ -33,7 +33,7 @@ All three are the same moment of one Android run (zone 5, a safe zone), captured
 |---|---|
 | **Bomb rule** | Each zone type asset states its required bomb count (`NormalZone` 1, `SafeZone` 0, `SuperZone` 0). A wheel stores its rewards and its bomb positions separately, and a bomb slice is created without a reward (`SliceData.CreateBomb()`), so a bomb can never carry one. The rule is checked in `OnValidate` (errors in the Console while editing), by `GameBootstrapper` at startup (the game does not start with an invalid config), and by tests (`ZoneDataValidationTests`, plus `ZoneConfigAssetTests` on the real `ZoneConfig` asset). |
 | **Reward progression** | Each zone type lists **wheel tiers** ("from zone N, use this wheel"). Normal zones move from Bronze Tier 1 to Tier 2 and Tier 3, and safe zones from Silver Tier 1 to Tier 2. Later tiers have better reward *types* (chests, rifles, snipers) and higher base values. The +10% per zone growth comes on top. |
-| **Game flow** | `GameStateMachine` (`Idle`, `Spinning`, `ShowingResult`, `Busted`, `Collected`) with a transition table. Buttons set their interactable state and fade from `GameStateChangedEvent`; popups open and close from the state. No button relies on a popup's background to block it. |
+| **Game flow** | `GameStateMachine` (`Idle`, `Spinning`, `ShowingResult`, `Busted`, `Collected`) with a transition table. Leave has one guard on top of the table: the current zone type must allow it (`ZoneTypeSO.AllowsLeave`, on for `SafeZone` and `SuperZone` only). Buttons set their interactable state and fade from `GameStateChangedEvent`; popups open and close from the state. No button relies on a popup's background to block it. |
 
 ### B. UI rules
 | Criterion | How it is met |
@@ -78,7 +78,7 @@ All three are the same moment of one Android run (zone 5, a safe zone), captured
 |---|---|
 | **Branch** | All revision work was done on the `revision` branch and merged into `main` through a pull request. |
 | **Repo cleanup** | TextMesh Pro examples, the unused `InputSystem_Actions` template and the test-only `startZone` field are removed. |
-| **Tests** | **72 EditMode + 6 PlayMode tests.** The PlayMode tests run the real `GameController` with the real `ZoneConfig`: spin result, bomb flow, restart, Leave rule and wallet. |
+| **Tests** | **78 EditMode + 9 PlayMode tests.** The PlayMode tests run the real `GameController` with the real `ZoneConfig`: spin result, bomb flow, restart, Leave rule (blocked on normal zones, allowed on safe and super zones, checked on every zone up to the first super zone) and wallet. |
 | **Release** | New [Release v2.0](https://github.com/sevvaaal/VertigoWheelGame/releases) with the APK; new gameplay video and screenshots at all three ratios. |
 
 ## Architecture
@@ -105,7 +105,7 @@ stateDiagram-v2
     Spinning --> ShowingResult: wheel stops
     ShowingResult --> Idle: reward
     ShowingResult --> Busted: bomb
-    Idle --> Collected: Leave
+    Idle --> Collected: Leave (safe or super zone)
     Busted --> Idle: Restart
     Collected --> Idle: Play Again
 ```
@@ -181,7 +181,7 @@ Assets/_Project/
 | ScriptableObjects, DOTween, Sprite Atlas | Data assets above; DOTween for the spin, pop-ins, zone slide, flying icons, count-up, shake and glow; `UIAtlas` packs all UI art |
 
 ## Rule interpretations
-- **Leaving.** The case says *"Player can choose to leave when wheel is not spinning and when the zone is safe or at the super zone"* and also *"Before spinning the wheel, the player has a chance to walk away and collect all the rewards they received until that point"*. I chose the second reading because that is how the wheel works in Critical Strike itself: Leave is available on any zone, but never while the wheel is spinning or a result is still playing. In code this is the `(Idle, Leave)` transition of `GameStateMachine`; limiting it to safe and super zones would be one extra check on the current zone type before that transition.
+- **Leaving.** The game follows the case rule: *"Player can choose to leave when wheel is not spinning and when the zone is safe or at the super zone"*. Each zone type asset has an **Allows Leave** flag (on for `SafeZone` and `SuperZone`, off for `NormalZone`). `GameController` hands the current zone type to `GameStateMachine.SetZone` whenever the zone changes, and the `(Idle, Leave)` transition only fires when that flag is on, so a new zone type sets its own rule in data. Covered by `GameStateMachineTests`, `ZoneConfigAssetTests` and the PlayMode `Leave*` tests.
 - **Wallet panel.** The panel lists currencies, the balances a player could spend. Collected items are stored in the wallet as well (`Wallet.Items`), only not listed.
 
 ## Android build notes

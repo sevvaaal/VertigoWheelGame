@@ -21,6 +21,9 @@ namespace Vertigo.Data
         [Min(0)]
         [SerializeField] private int _requiredBombCount;
 
+        [Tooltip("Whether the player may leave with the run's rewards on this zone type while the wheel is still.")]
+        [SerializeField] private bool _allowsLeave;
+
         [SerializeField] private Color _color = Color.white;
 
         [Tooltip("Sorted by From Zone. The last tier whose From Zone has been reached is used.")]
@@ -43,6 +46,11 @@ namespace Vertigo.Data
         public int RequiredBombCount
         {
             get { return _requiredBombCount; }
+        }
+
+        public bool AllowsLeave
+        {
+            get { return _allowsLeave; }
         }
 
         public Color Color

@@ -47,6 +47,19 @@ namespace Vertigo.Tests.EditMode
             }
         }
 
+        // The case rule: the player may leave only on a safe or a super zone, never on a normal one.
+        [Test]
+        public void ProjectZoneConfig_OnlySafeAndSuperZonesAllowLeave()
+        {
+            ZoneConfigSO config = AssetDatabase.LoadAssetAtPath<ZoneConfigSO>(ZONE_CONFIG_PATH);
+
+            Assert.IsFalse(config.DefaultZoneType.AllowsLeave, "Normal zones must not allow leaving.");
+            foreach (ZoneTypeSO specialZoneType in config.SpecialZoneTypes)
+            {
+                Assert.IsTrue(specialZoneType.AllowsLeave, $"{specialZoneType.name} must allow leaving.");
+            }
+        }
+
         #endregion
     }
 }

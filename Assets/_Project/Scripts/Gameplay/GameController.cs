@@ -158,6 +158,7 @@ namespace Vertigo.Gameplay
 
         private void PublishZone(bool animate)
         {
+            _stateMachine.SetZone(_runProgress.CurrentZoneType);
             _eventBus.Publish(new ZoneChangedEvent(
                 _runProgress.CurrentWheel,
                 _runProgress.GetSliceAmounts(),

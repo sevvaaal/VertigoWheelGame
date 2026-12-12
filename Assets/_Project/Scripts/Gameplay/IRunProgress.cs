@@ -7,6 +7,8 @@ namespace Vertigo.Gameplay
     {
         int CurrentZone { get; }
 
+        ZoneTypeSO CurrentZoneType { get; }
+
         WheelSO CurrentWheel { get; }
 
         void Reset();

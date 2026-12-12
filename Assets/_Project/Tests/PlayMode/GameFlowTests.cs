@@ -71,6 +71,8 @@ namespace Vertigo.Tests.PlayMode
         #region Constants
 
         private const string ZONE_CONFIG_PATH = "Assets/_Project/Data/ZoneConfig.asset";
+        private const string SAFE_ZONE_PATH = "Assets/_Project/Data/ZoneTypes/SafeZone.asset";
+        private const string SUPER_ZONE_PATH = "Assets/_Project/Data/ZoneTypes/SuperZone.asset";
         private const int VISIBLE_ZONE_COUNT = 9;
 
         // The fakes finish within a frame or two; the cap only keeps a broken flow from hanging the test run.
@@ -84,10 +86,14 @@ namespace Vertigo.Tests.PlayMode
         private GameStateMachine _stateMachine;
         private FakeSpinResolver _spinResolver;
         private FakeWheelSpinner _wheelSpinner;
+        private ZoneRules _zoneRules;
         private RunProgress _runProgress;
         private RunInventory _runInventory;
         private Wallet _wallet;
         private GameController _gameController;
+        private ZoneTypeSO _safeZoneType;
+        private ZoneTypeSO _superZoneType;
+        private GameStateChangedEvent _lastStateChange;
 
         #endregion
 
@@ -98,13 +104,18 @@ namespace Vertigo.Tests.PlayMode
         {
             ZoneConfigSO zoneConfig = AssetDatabase.LoadAssetAtPath<ZoneConfigSO>(ZONE_CONFIG_PATH);
             Assert.IsNotNull(zoneConfig, $"No zone config at {ZONE_CONFIG_PATH}.");
+            _safeZoneType = AssetDatabase.LoadAssetAtPath<ZoneTypeSO>(SAFE_ZONE_PATH);
+            Assert.IsNotNull(_safeZoneType, $"No zone type at {SAFE_ZONE_PATH}.");
+            _superZoneType = AssetDatabase.LoadAssetAtPath<ZoneTypeSO>(SUPER_ZONE_PATH);
+            Assert.IsNotNull(_superZoneType, $"No zone type at {SUPER_ZONE_PATH}.");
 
             _eventBus = new EventBus();
+            _eventBus.Subscribe<GameStateChangedEvent>(HandleStateChanged);
             _stateMachine = new GameStateMachine(_eventBus);
             _spinResolver = new FakeSpinResolver();
             _wheelSpinner = new FakeWheelSpinner(_eventBus);
-            ZoneRules zoneRules = new ZoneRules(zoneConfig.SpecialZoneTypes, zoneConfig.DefaultZoneType, zoneConfig.RewardGrowthPerZone);
-            _runProgress = new RunProgress(zoneRules, VISIBLE_ZONE_COUNT);
+            _zoneRules = new ZoneRules(zoneConfig.SpecialZoneTypes, zoneConfig.DefaultZoneType, zoneConfig.RewardGrowthPerZone);
+            _runProgress = new RunProgress(_zoneRules, VISIBLE_ZONE_COUNT);
             _runInventory = new RunInventory(_eventBus);
             _wallet = new Wallet(_eventBus);
 
@@ -119,6 +130,8 @@ namespace Vertigo.Tests.PlayMode
         [TearDown]
         public void DestroyGame()
         {
+            _eventBus.Unsubscribe<GameStateChangedEvent>(HandleStateChanged);
+
             if (_gameController)
             {
                 Object.Destroy(_gameController.gameObject);
@@ -175,38 +188,84 @@ namespace Vertigo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Leave_OnNormalZone_MovesRunRewardsIntoWallet()
+        public IEnumerator Leave_OnNormalZone_IsBlocked()
         {
             int rewardIndex = FindRewardSlice();
             Reward won = _runProgress.GetReward(_runProgress.CurrentWheel.Slices[rewardIndex]);
             yield return SpinCoroutine(rewardIndex);
+            Assert.IsFalse(_runProgress.CurrentZoneType.AllowsLeave, $"Zone {_runProgress.CurrentZone} should be a normal zone.");
 
-            // Zone 2 is a normal zone: leaving is allowed on any zone while the wheel is still (see README).
+            _eventBus.Publish(new LeaveRequestedEvent());
+
+            Assert.AreEqual(GameState.Idle, _stateMachine.Current);
+            Assert.IsFalse(_lastStateChange.CanLeave);
+            Assert.AreEqual(won.Amount, _runInventory.Amounts[won.Type]);
+            AssertWalletIsEmpty();
+        }
+
+        [UnityTest]
+        public IEnumerator Leave_OnSafeZone_MovesRunRewardsIntoWallet()
+        {
+            yield return ReachNextZoneCoroutine(_safeZoneType);
+            Dictionary<RewardTypeSO, int> runRewards = new Dictionary<RewardTypeSO, int>(_runInventory.Amounts);
+
             _eventBus.Publish(new LeaveRequestedEvent());
 
             Assert.AreEqual(GameState.Collected, _stateMachine.Current);
-            Assert.AreEqual(won.Amount, _wallet.GetAmount(won.Type));
+            AssertWalletHolds(runRewards);
+        }
+
+        [UnityTest]
+        public IEnumerator Leave_OnSuperZone_MovesRunRewardsIntoWallet()
+        {
+            yield return ReachNextZoneCoroutine(_superZoneType);
+            Dictionary<RewardTypeSO, int> runRewards = new Dictionary<RewardTypeSO, int>(_runInventory.Amounts);
+
+            _eventBus.Publish(new LeaveRequestedEvent());
+
+            Assert.AreEqual(GameState.Collected, _stateMachine.Current);
+            AssertWalletHolds(runRewards);
+        }
+
+        // What the Leave button shows comes from the published state, so that is checked on every zone, not only the rule.
+        [UnityTest]
+        public IEnumerator LeaveAvailability_FollowsTheZoneType_OnEveryZoneUpToTheFirstSuperZone()
+        {
+            int lastZone = _zoneRules.GetNextZone(_runProgress.CurrentZone, _superZoneType);
+
+            for (int zone = _runProgress.CurrentZone; zone <= lastZone; zone++)
+            {
+                Assert.AreEqual(zone, _runProgress.CurrentZone);
+                bool allowsLeave = _runProgress.CurrentZoneType.AllowsLeave;
+                Assert.AreEqual(allowsLeave, _stateMachine.CanLeave, $"Zone {zone}");
+                Assert.AreEqual(allowsLeave, _lastStateChange.CanLeave, $"Zone {zone}, published state");
+
+                if (zone < lastZone)
+                {
+                    yield return SpinCoroutine(FindRewardSlice());
+                }
+            }
         }
 
         [UnityTest]
         public IEnumerator PlayAgain_AfterLeave_KeepsWalletAndEmptiesRun()
         {
-            int rewardIndex = FindRewardSlice();
-            Reward won = _runProgress.GetReward(_runProgress.CurrentWheel.Slices[rewardIndex]);
-            yield return SpinCoroutine(rewardIndex);
+            yield return ReachNextZoneCoroutine(_safeZoneType);
+            Dictionary<RewardTypeSO, int> runRewards = new Dictionary<RewardTypeSO, int>(_runInventory.Amounts);
             _eventBus.Publish(new LeaveRequestedEvent());
 
             _eventBus.Publish(new RestartRequestedEvent());
 
             Assert.AreEqual(GameState.Idle, _stateMachine.Current);
+            Assert.AreEqual(1, _runProgress.CurrentZone);
             CollectionAssert.IsEmpty(_runInventory.Amounts);
-            Assert.AreEqual(won.Amount, _wallet.GetAmount(won.Type));
+            AssertWalletHolds(runRewards);
         }
 
         [UnityTest]
-        public IEnumerator Leave_WhileSpinning_IsIgnored()
+        public IEnumerator Leave_WhileSpinningOnSafeZone_IsIgnored()
         {
-            yield return SpinCoroutine(FindRewardSlice());
+            yield return ReachNextZoneCoroutine(_safeZoneType);
             _wheelSpinner.StopsInstantly = false;
             yield return SpinCoroutine(FindRewardSlice());
 
@@ -230,6 +289,21 @@ namespace Vertigo.Tests.PlayMode
             {
                 yield return null;
             }
+        }
+
+        // Wins rewards until the run reaches the next zone of this type, so a test never hard-codes the zone numbers.
+        private IEnumerator ReachNextZoneCoroutine(ZoneTypeSO zoneType)
+        {
+            int targetZone = _zoneRules.GetNextZone(_runProgress.CurrentZone, zoneType);
+
+            while (_runProgress.CurrentZone < targetZone && _stateMachine.Current == GameState.Idle)
+            {
+                yield return SpinCoroutine(FindRewardSlice());
+            }
+
+            Assert.AreEqual(targetZone, _runProgress.CurrentZone);
+            Assert.AreEqual(zoneType, _runProgress.CurrentZoneType);
+            CollectionAssert.IsNotEmpty(_runInventory.Amounts);
         }
 
         private int FindRewardSlice()
@@ -261,6 +335,19 @@ namespace Vertigo.Tests.PlayMode
         {
             CollectionAssert.IsEmpty(_wallet.Currencies);
             CollectionAssert.IsEmpty(_wallet.Items);
+        }
+
+        private void AssertWalletHolds(IReadOnlyDictionary<RewardTypeSO, int> rewards)
+        {
+            foreach (KeyValuePair<RewardTypeSO, int> reward in rewards)
+            {
+                Assert.AreEqual(reward.Value, _wallet.GetAmount(reward.Key), reward.Key.name);
+            }
+        }
+
+        private void HandleStateChanged(GameStateChangedEvent stateChanged)
+        {
+            _lastStateChange = stateChanged;
         }
 
         #endregion

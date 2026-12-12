@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Vertigo.Core;
+using Vertigo.Data;
 
 namespace Vertigo.Gameplay
 {
@@ -40,6 +41,7 @@ namespace Vertigo.Gameplay
         #region Fields
 
         private readonly IEventBus _eventBus;
+        private bool _zoneAllowsLeave;
 
         #endregion
 
@@ -67,7 +69,6 @@ namespace Vertigo.Gameplay
             get { return CanFire(Trigger.StartSpin); }
         }
 
-        // Leaving is allowed on any zone while nothing is happening (the case's "before spinning" rule).
         public bool CanLeave
         {
             get { return CanFire(Trigger.Leave); }
@@ -114,6 +115,17 @@ namespace Vertigo.Gameplay
             Fire(Trigger.Bust);
         }
 
+        // Publishes nothing: the zone only changes right before a state change, and that event carries the new CanLeave.
+        public void SetZone(ZoneTypeSO zoneType)
+        {
+            if (!zoneType)
+            {
+                throw new ArgumentNullException(nameof(zoneType));
+            }
+
+            _zoneAllowsLeave = zoneType.AllowsLeave;
+        }
+
         // Re-sends the current state, so views can set themselves up at the start of the game.
         public void PublishCurrent()
         {
@@ -124,8 +136,14 @@ namespace Vertigo.Gameplay
 
         #region Private Methods
 
+        // Leave has a guard on top of the table: the current zone type has to allow it.
         private bool CanFire(Trigger trigger)
         {
+            if (trigger == Trigger.Leave && !_zoneAllowsLeave)
+            {
+                return false;
+            }
+
             return TRANSITIONS.ContainsKey((Current, trigger));
         }
 

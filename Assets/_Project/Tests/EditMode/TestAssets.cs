@@ -75,6 +75,17 @@ namespace Vertigo.Tests.EditMode
             return zoneType;
         }
 
+        // Only the leave rule is set, for tests that care about nothing else of the zone type.
+        public ZoneTypeSO CreateZoneType(bool allowsLeave)
+        {
+            ZoneTypeSO zoneType = Track(ScriptableObject.CreateInstance<ZoneTypeSO>());
+
+            SerializedObject serialized = new SerializedObject(zoneType);
+            serialized.FindProperty("_allowsLeave").boolValue = allowsLeave;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return zoneType;
+        }
+
         public void DestroyAll()
         {
             foreach (Object created in _created)
