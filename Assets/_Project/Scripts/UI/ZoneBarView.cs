@@ -10,13 +10,10 @@ using Vertigo.Gameplay;
 
 namespace Vertigo.UI
 {
-    // The zone strip at the top: draws the ZoneBarModel it is given and slides one step per zone.
-    // The same number cells are reused for every zone instead of creating new ones.
     public class ZoneBarView : MonoBehaviour
     {
         #region Types
 
-        // One "next ... zone" label, e.g. Super -> "SUPER ZONE 30". A new zone type only needs a new entry.
         [Serializable]
         private class UpcomingZoneLabel
         {
@@ -82,15 +79,15 @@ namespace Vertigo.UI
         private void OnValidate()
         {
             ReferenceValidator.Require(this, _strip, nameof(_strip));
-            for (int i = 0; i < _zoneTexts.Count; i++)
+            for (int textIndex = 0; textIndex < _zoneTexts.Count; textIndex++)
             {
-                ReferenceValidator.Require(this, _zoneTexts[i], $"{nameof(_zoneTexts)}[{i}]");
+                ReferenceValidator.Require(this, _zoneTexts[textIndex], $"{nameof(_zoneTexts)}[{textIndex}]");
             }
 
-            for (int i = 0; i < _upcomingZoneLabels.Count; i++)
+            for (int labelIndex = 0; labelIndex < _upcomingZoneLabels.Count; labelIndex++)
             {
-                ReferenceValidator.Require(this, _upcomingZoneLabels[i].ZoneType, $"{nameof(_upcomingZoneLabels)}[{i}].ZoneType");
-                ReferenceValidator.Require(this, _upcomingZoneLabels[i].Text, $"{nameof(_upcomingZoneLabels)}[{i}].Text");
+                ReferenceValidator.Require(this, _upcomingZoneLabels[labelIndex].ZoneType, $"{nameof(_upcomingZoneLabels)}[{labelIndex}].ZoneType");
+                ReferenceValidator.Require(this, _upcomingZoneLabels[labelIndex].Text, $"{nameof(_upcomingZoneLabels)}[{labelIndex}].Text");
             }
         }
 
@@ -122,10 +119,10 @@ namespace Vertigo.UI
         {
             ZoneBarModel model = zoneChanged.ZoneBar;
 
-            for (int i = 0; i < _zoneTexts.Count; i++)
+            for (int cellIndex = 0; cellIndex < _zoneTexts.Count; cellIndex++)
             {
-                ZoneBarModel.Cell cell = model.Cells[i];
-                TMP_Text text = _zoneTexts[i];
+                ZoneBarModel.Cell cell = model.Cells[cellIndex];
+                TMP_Text text = _zoneTexts[cellIndex];
 
                 // Missing entries are already reported in OnValidate; skipping them keeps the game running.
                 if (!text)

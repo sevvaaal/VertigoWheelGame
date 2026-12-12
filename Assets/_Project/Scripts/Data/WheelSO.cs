@@ -4,7 +4,6 @@ using UnityEngine.Serialization;
 
 namespace Vertigo.Data
 {
-    // A wheel's art and contents. Rewards and bomb positions are stored separately and combined into slices at runtime.
     [CreateAssetMenu(fileName = "Wheel", menuName = "Vertigo/Wheel")]
     public class WheelSO : ScriptableObject
     {
@@ -109,19 +108,19 @@ namespace Vertigo.Data
                 }
             }
 
-            for (int i = 0; i < _rewards.Count; i++)
+            for (int rewardIndex = 0; rewardIndex < _rewards.Count; rewardIndex++)
             {
-                if (_rewards[i] == null || !_rewards[i].Type)
+                if (_rewards[rewardIndex] == null || !_rewards[rewardIndex].Type)
                 {
-                    errors.Add($"reward {i} has no reward type.");
+                    errors.Add($"reward {rewardIndex} has no reward type.");
                 }
-                else if (!_rewards[i].Type.Category)
+                else if (!_rewards[rewardIndex].Type.Category)
                 {
-                    errors.Add($"reward {i} ({_rewards[i].Type.name}) has no reward category.");
+                    errors.Add($"reward {rewardIndex} ({_rewards[rewardIndex].Type.name}) has no reward category.");
                 }
-                else if (_rewards[i].Amount < 1)
+                else if (_rewards[rewardIndex].Amount < 1)
                 {
-                    errors.Add($"reward {i} ({_rewards[i].Type.name}) has an amount below 1.");
+                    errors.Add($"reward {rewardIndex} ({_rewards[rewardIndex].Type.name}) has an amount below 1.");
                 }
             }
 

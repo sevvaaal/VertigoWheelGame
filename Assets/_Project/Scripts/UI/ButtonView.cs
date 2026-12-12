@@ -6,7 +6,6 @@ using Vertigo.Gameplay;
 
 namespace Vertigo.UI
 {
-    // Shared behaviour of the game's buttons. Each child only says what it publishes and when it is available.
     [RequireComponent(typeof(Button), typeof(CanvasGroup))]
     public abstract class ButtonView : MonoBehaviour
     {

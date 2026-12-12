@@ -5,7 +5,6 @@ using Vertigo.Data;
 
 namespace Vertigo.Gameplay
 {
-    // The single source of truth for what the player can do right now. Buttons and popups follow its events.
     public sealed class GameStateMachine : IGameStateMachine
     {
         #region Types

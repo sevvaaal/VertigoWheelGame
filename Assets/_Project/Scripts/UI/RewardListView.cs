@@ -7,7 +7,6 @@ using Vertigo.Gameplay;
 
 namespace Vertigo.UI
 {
-    // The rewards won in this run, one row per reward type. It follows the run inventory over the event bus.
     public class RewardListView : MonoBehaviour, IRewardListView
     {
         #region Serialized Fields
@@ -60,7 +59,6 @@ namespace Vertigo.UI
             _eventBus.Subscribe<RunRewardsClearedEvent>(HandleRunRewardsCleared);
         }
 
-        // Where a won reward's icon flies to: its own row, or the panel if this type has no row yet.
         public Transform GetFlyTarget(RewardTypeSO type)
         {
             return _rows.TryGetValue(type, out RewardRowView row) ? row.transform : _rowContainer;

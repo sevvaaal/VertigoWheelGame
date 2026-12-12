@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace Vertigo.Data
 {
-    // "From this zone on, use this wheel." A zone type lists several, so rewards get better as the run goes on.
     [Serializable]
     public class WheelTier
     {

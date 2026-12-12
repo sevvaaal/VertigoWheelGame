@@ -12,7 +12,6 @@ using Vertigo.Gameplay;
 
 namespace Vertigo.Tests.PlayMode
 {
-    // The game flow through the real GameController and the real ZoneConfig, wired the way GameBootstrapper wires them.
     // Only the spin pick, the wheel and the effects are faked, so a test chooses the slice and never waits for animations.
     // The config is loaded through the AssetDatabase, so these run in the editor's Play mode only.
     public class GameFlowTests
@@ -320,11 +319,11 @@ namespace Vertigo.Tests.PlayMode
         private int FindSlice(bool isBomb)
         {
             IReadOnlyList<SliceData> slices = _runProgress.CurrentWheel.Slices;
-            for (int i = 0; i < slices.Count; i++)
+            for (int sliceIndex = 0; sliceIndex < slices.Count; sliceIndex++)
             {
-                if (slices[i].IsBomb == isBomb)
+                if (slices[sliceIndex].IsBomb == isBomb)
                 {
-                    return i;
+                    return sliceIndex;
                 }
             }
 

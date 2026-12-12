@@ -8,7 +8,6 @@ using Vertigo.UI;
 
 namespace Vertigo.Bootstrap
 {
-    // The one place where the game's objects are created and connected, so every dependency is visible here.
     // Runs before every other script, so everything is connected before anyone's Start.
     [DefaultExecutionOrder(-1000)]
     public class GameBootstrapper : MonoBehaviour

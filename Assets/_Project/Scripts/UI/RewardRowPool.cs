@@ -3,7 +3,6 @@ using UnityEngine.Pool;
 
 namespace Vertigo.UI
 {
-    // Reuses reward rows: a cleared list hands its rows back here instead of destroying them.
     public sealed class RewardRowPool
     {
         #region Fields

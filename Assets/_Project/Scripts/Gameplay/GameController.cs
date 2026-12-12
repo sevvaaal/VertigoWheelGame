@@ -7,8 +7,6 @@ using Vertigo.Economy;
 
 namespace Vertigo.Gameplay
 {
-    // Runs the game flow and nothing else: reacts to requests, asks the state machine what is allowed,
-    // and moves the run forward. Every dependency is handed in by the GameBootstrapper.
     public class GameController : MonoBehaviour
     {
         #region Fields
@@ -119,7 +117,7 @@ namespace Vertigo.Gameplay
                 return;
             }
 
-            // Same order as Leave: the run is reset before the state changes, so the views show a clean run when Spin turns on.
+            // The run is reset before the state changes, so the views show a clean run when Spin turns on.
             _runInventory.Clear();
             _runProgress.Reset();
             PublishZone(false);

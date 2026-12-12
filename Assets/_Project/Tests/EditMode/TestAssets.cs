@@ -57,18 +57,18 @@ namespace Vertigo.Tests.EditMode
             SerializedObject serialized = new SerializedObject(wheel);
             SerializedProperty rewards = serialized.FindProperty("_rewards");
             rewards.arraySize = rewardCount;
-            for (int i = 0; i < rewardCount; i++)
+            for (int rewardIndex = 0; rewardIndex < rewardCount; rewardIndex++)
             {
-                SerializedProperty reward = rewards.GetArrayElementAtIndex(i);
+                SerializedProperty reward = rewards.GetArrayElementAtIndex(rewardIndex);
                 reward.FindPropertyRelative("_type").objectReferenceValue = rewardType;
                 reward.FindPropertyRelative("_amount").intValue = 1;
             }
 
             SerializedProperty slots = serialized.FindProperty("_bombSlots");
             slots.arraySize = bombSlots.Length;
-            for (int i = 0; i < bombSlots.Length; i++)
+            for (int slotIndex = 0; slotIndex < bombSlots.Length; slotIndex++)
             {
-                slots.GetArrayElementAtIndex(i).intValue = bombSlots[i];
+                slots.GetArrayElementAtIndex(slotIndex).intValue = bombSlots[slotIndex];
             }
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -86,11 +86,11 @@ namespace Vertigo.Tests.EditMode
 
             SerializedProperty wheelTiers = serialized.FindProperty("_wheelTiers");
             wheelTiers.arraySize = tiers.Length;
-            for (int i = 0; i < tiers.Length; i++)
+            for (int tierIndex = 0; tierIndex < tiers.Length; tierIndex++)
             {
-                SerializedProperty tier = wheelTiers.GetArrayElementAtIndex(i);
-                tier.FindPropertyRelative("_fromZone").intValue = tiers[i].FromZone;
-                tier.FindPropertyRelative("_wheel").objectReferenceValue = tiers[i].Wheel;
+                SerializedProperty tier = wheelTiers.GetArrayElementAtIndex(tierIndex);
+                tier.FindPropertyRelative("_fromZone").intValue = tiers[tierIndex].FromZone;
+                tier.FindPropertyRelative("_wheel").objectReferenceValue = tiers[tierIndex].Wheel;
             }
 
             serialized.ApplyModifiedPropertiesWithoutUndo();

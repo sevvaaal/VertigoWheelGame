@@ -63,7 +63,6 @@ namespace Vertigo.Tests.EditMode
             }
         }
 
-        // The case rule: the player may leave only on a safe or a super zone, never on a normal one.
         [Test]
         public void ProjectZoneConfig_OnlySafeAndSuperZonesAllowLeave()
         {

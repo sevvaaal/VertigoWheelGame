@@ -7,7 +7,6 @@ using Vertigo.Data;
 
 namespace Vertigo.UI
 {
-    // One slice on the wheel: the reward's icon and the amount it pays in this zone, or the bomb.
     public class SliceView : MonoBehaviour
     {
         #region Serialized Fields

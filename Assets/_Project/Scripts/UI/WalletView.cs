@@ -6,7 +6,6 @@ using Vertigo.Economy;
 
 namespace Vertigo.UI
 {
-    // One row per reward type of a single category that the player has taken home.
     public class WalletView : MonoBehaviour
     {
         #region Serialized Fields

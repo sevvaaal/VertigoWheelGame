@@ -2,7 +2,7 @@ using System;
 
 namespace Vertigo.Data
 {
-    // One slice on a wheel at runtime. A bomb is created without a reward, so data can never attach one to it.
+    // A bomb is created without a reward, so data can never attach one to it.
     public sealed class SliceData
     {
         #region Constructor

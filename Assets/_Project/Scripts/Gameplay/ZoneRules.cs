@@ -4,7 +4,6 @@ using Vertigo.Data;
 
 namespace Vertigo.Gameplay
 {
-    // The zone rules as plain logic: which type a zone is, when the next one of a type comes, how rewards grow.
     public sealed class ZoneRules : IZoneRules
     {
         #region Constants
@@ -75,7 +74,7 @@ namespace Vertigo.Gameplay
             return _defaultZoneType;
         }
 
-        // The first zone of this type at or after fromZone. Used for the "next safe / next super zone" labels.
+        // The first zone of this type at or after fromZone.
         public int GetNextZone(int fromZone, ZoneTypeSO zoneType)
         {
             for (int zone = fromZone; zone < fromZone + MAX_ZONE_SEARCH; zone++)

@@ -25,7 +25,6 @@ namespace Vertigo.UI
             _rewardFly = rewardFly ?? throw new ArgumentNullException(nameof(rewardFly));
         }
 
-        // The winning slice flashes, then its icon flies into its row in the rewards panel.
         public IEnumerator PlayRewardCoroutine(int sliceIndex, RewardTypeSO rewardType)
         {
             Vector3 iconStart = _wheelView.GetSlicePosition(sliceIndex);

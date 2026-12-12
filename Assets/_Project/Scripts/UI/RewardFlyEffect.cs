@@ -8,7 +8,6 @@ using Vertigo.Core;
 
 namespace Vertigo.UI
 {
-    // A copy of the won reward's icon flies from the wheel into the rewards panel. The icon object is reused.
     public class RewardFlyEffect : MonoBehaviour, IRewardFlyEffect
     {
         #region Serialized Fields
@@ -56,7 +55,6 @@ namespace Vertigo.UI
 
         #region Public Methods
 
-        // Ends when the icon has arrived.
         public IEnumerator FlyCoroutine(Sprite icon, Vector3 fromWorldPosition, Transform target)
         {
             // Only one result plays at a time; finishing an old flight returns its icon to the pool first.

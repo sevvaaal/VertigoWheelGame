@@ -5,7 +5,6 @@ using Vertigo.Data;
 
 namespace Vertigo.Economy
 {
-    // Everything the player has taken home, across runs, kept apart by each reward type's category.
     public sealed class Wallet : IWallet
     {
         #region Constants

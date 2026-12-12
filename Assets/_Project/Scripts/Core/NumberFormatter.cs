@@ -2,7 +2,6 @@ using System.Globalization;
 
 namespace Vertigo.Core
 {
-    // The single place amounts are turned into text, so the wheel and the panels always agree.
     public static class NumberFormatter
     {
         #region Constants

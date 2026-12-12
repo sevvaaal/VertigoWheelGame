@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace Vertigo.UI
 {
-    // The math behind the wheel's spin, kept apart from the tweens so it can be tested.
     public static class SpinMotion
     {
         #region Constants
@@ -37,7 +36,6 @@ namespace Vertigo.UI
             return maxSlope;
         }
 
-        // The highest speed a tween reaches when it eases over these degrees with this curve.
         public static float GetPeakDegreesPerSecond(AnimationCurve curve, float degrees, float duration)
         {
             return GetMaxSlope(curve) * Mathf.Abs(degrees) / duration;

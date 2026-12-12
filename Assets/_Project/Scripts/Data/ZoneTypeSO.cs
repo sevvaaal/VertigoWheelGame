@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace Vertigo.Data
 {
-    // A kind of zone (normal, safe, super...). Adding a new kind is a new asset in the ZoneConfig list, not a code change.
     [CreateAssetMenu(fileName = "ZoneType", menuName = "Vertigo/Zone Type")]
     public class ZoneTypeSO : ScriptableObject
     {
@@ -108,18 +107,18 @@ namespace Vertigo.Data
                 errors.Add("the first wheel tier must start at zone 1.");
             }
 
-            for (int i = 0; i < _wheelTiers.Count; i++)
+            for (int tierIndex = 0; tierIndex < _wheelTiers.Count; tierIndex++)
             {
-                WheelTier tier = _wheelTiers[i];
+                WheelTier tier = _wheelTiers[tierIndex];
 
-                if (i > 0 && tier.FromZone <= _wheelTiers[i - 1].FromZone)
+                if (tierIndex > 0 && tier.FromZone <= _wheelTiers[tierIndex - 1].FromZone)
                 {
-                    errors.Add($"wheel tier {i} must start after tier {i - 1}.");
+                    errors.Add($"wheel tier {tierIndex} must start after tier {tierIndex - 1}.");
                 }
 
                 if (!tier.Wheel)
                 {
-                    errors.Add($"wheel tier {i} has no wheel.");
+                    errors.Add($"wheel tier {tierIndex} has no wheel.");
                     continue;
                 }
 
