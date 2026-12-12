@@ -44,7 +44,7 @@ All three are the same moment of one Android run (zone 5, a safe zone), captured
 ### C. Architecture
 | Criterion | How it is met |
 |---|---|
-| **Spin result** | `SpinResolver` picks the winning slice from an injected `IRandomSource` (`UnityRandomSource` in the game, a fake in tests). `WheelSpinner` only rotates to the index it is given. Tested in `SpinResolverTests` and `GameFlowTests`. |
+| **Spin result** | `SpinResolver` picks the winning slice from an injected `IRandomSource` (`UnityRandomSource` in the game, a fake in tests). `WheelSpinner` only rotates to the index it is given: a short wind-up, the spin itself on an Inspector `AnimationCurve`, and a small settle onto the slice. The spin always covers its full turns plus the distance to the slice, measured from where the wheel is (`SpinMotion`). Its peak speed is kept under `WheelSpinner.MAX_PEAK_DEGREES_PER_SECOND` (650, under half a slice per frame even at 30 fps), so the slices never strobe; going over it is a warning in the editor and fails `SpinMotionTests`, which reads the real scene. The game asks for 60 fps, because Android otherwise runs at 30. Tested in `SpinResolverTests` and `GameFlowTests`. |
 | **State machine** | `GameStateMachine` behind `IGameStateMachine`, as above. `Try…` methods are for player input (a click in the wrong state is ignored); flow methods throw on a wrong state, because that would be a bug. |
 | **Zone definitions** | Zone types are `ZoneTypeSO` assets (interval, bomb count, color, wheel tiers) in `ZoneConfig`'s priority list, plus a default type. `ZoneRules`, the zone bar colors and the "next … zone" labels all read that data. There is no enum, if-chain or switch, so **a new zone type is a new asset in the list**. |
 | **Dependency direction** | `GameController` has no Inspector fields. It receives `IGameStateMachine`, `ISpinResolver`, `IWheelSpinner`, `ISpinResultPresenter`, `IRunProgress` (which reaches the rules through `IZoneRules`), `IRunInventory` and `IWallet` through `Construct`. `SpinResultPresenter` in turn depends only on `IWheelView`, `IRewardListView` and `IRewardFlyEffect`, which return coroutines rather than DOTween tweens; it is tested with fakes in `SpinResultPresenterTests`. `GameBootstrapper` is the one place that creates and connects everything. |
@@ -60,7 +60,7 @@ All three are the same moment of one Android run (zone 5, a safe zone), captured
 | **Coroutines** | The result sequence is stored in `_resultCoroutine` and stopped with `StopCoroutine` in `OnDestroy`. Restart is only allowed after the sequence has finished (`Busted` or `Collected`), and it resets the run before the state changes, in the same order as Leave. |
 | **Callbacks** | No lambdas anywhere; tween and event callbacks are named methods (e.g. `HandleFlightComplete`). |
 | **Null checks** | Unity objects are checked with `if (obj)`. Every component with Inspector references checks them in `OnValidate` (`ReferenceValidator`), so a missing one is an error in the Console that selects the object when clicked. |
-| **Inspector bounds** | All 27 serialized numbers have `[Min]` or `[Range]`. Setups that would break the game stop it before it starts, with an error: a zone interval below 1 (`ZoneRules`, tested), a wrong bomb count or a missing wheel (config validation), an empty zone bar (`GameBootstrapper`). Half-filled lists in the Inspector are reported in the editor and skipped at runtime. Popups and panels set themselves up in `Construct`, so they also work if saved inactive in the scene. |
+| **Inspector bounds** | All 31 serialized numbers have `[Min]` or `[Range]`. Setups that would break the game stop it before it starts, with an error: a zone interval below 1 (`ZoneRules`, tested), a wrong bomb count or a missing wheel (config validation), an empty zone bar (`GameBootstrapper`). Half-filled lists in the Inspector are reported in the editor and skipped at runtime. Popups and panels set themselves up in `Construct`, so they also work if saved inactive in the scene. |
 
 ### E. Code standards
 | Criterion | How it is met |
@@ -78,7 +78,7 @@ All three are the same moment of one Android run (zone 5, a safe zone), captured
 |---|---|
 | **Branch** | All revision work was done on the `revision` branch and merged into `main` through a pull request. |
 | **Repo cleanup** | TextMesh Pro examples, the unused `InputSystem_Actions` template and the test-only `startZone` field are removed. |
-| **Tests** | **84 EditMode + 9 PlayMode tests.** The PlayMode tests run the real `GameController` with the real `ZoneConfig`: spin result, bomb flow, restart, Leave rule (blocked on normal zones, allowed on safe and super zones, checked on every zone up to the first super zone) and wallet. |
+| **Tests** | **96 EditMode + 9 PlayMode tests.** The PlayMode tests run the real `GameController` with the real `ZoneConfig`: spin result, bomb flow, restart, Leave rule (blocked on normal zones, allowed on safe and super zones, checked on every zone up to the first super zone) and wallet. |
 | **Release** | New [Release v2.0](https://github.com/sevvaaal/VertigoWheelGame/releases) with the APK; new gameplay video and screenshots at all three ratios. |
 
 ## Architecture
@@ -162,7 +162,7 @@ Assets/_Project/
 │   ├── Gameplay/   GameController, GameStateMachine, SpinResolver, ZoneRules, RunProgress, RunInventory, Events/
 │   └── UI/         views, popups, buttons, pools
 └── Tests/
-    ├── EditMode/   Vertigo.Tests.EditMode: rules, state machine, event bus, data validation, wallet, result presenter, formatter
+    ├── EditMode/   Vertigo.Tests.EditMode: rules, state machine, event bus, data validation, wallet, result presenter, spin motion, formatter
     └── PlayMode/   Vertigo.Tests.PlayMode: the game flow through the real GameController
 ```
 

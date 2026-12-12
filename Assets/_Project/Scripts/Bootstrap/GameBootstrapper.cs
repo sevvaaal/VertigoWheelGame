@@ -13,6 +13,13 @@ namespace Vertigo.Bootstrap
     [DefaultExecutionOrder(-1000)]
     public class GameBootstrapper : MonoBehaviour
     {
+        #region Constants
+
+        // Android runs at 30 fps unless asked otherwise, and the spinning wheel visibly judders at 30.
+        private const int TARGET_FRAME_RATE = 60;
+
+        #endregion
+
         #region Serialized Fields
 
         [SerializeField] private ZoneConfigSO _zoneConfig;
@@ -58,6 +65,8 @@ namespace Vertigo.Bootstrap
 
         private void Awake()
         {
+            Application.targetFrameRate = TARGET_FRAME_RATE;
+
             // A broken setup (wrong bomb count, missing wheel, empty zone bar...) must never reach the player: stop before anything starts.
             if (!IsSetupValid())
             {
