@@ -6,10 +6,13 @@ using Vertigo.Economy;
 
 namespace Vertigo.UI
 {
-    // The currencies the player has taken home, one row per currency. Items stay in the wallet but are not listed here.
+    // One row per reward type of a single category that the player has taken home.
     public class WalletView : MonoBehaviour
     {
         #region Serialized Fields
+
+        [Tooltip("Only reward types of this category are listed; the wallet still keeps every other category.")]
+        [SerializeField] private RewardCategorySO _shownCategory;
 
         [SerializeField] private Transform _rowContainer;
         [SerializeField] private RewardRowView _rowPrefab;
@@ -28,6 +31,7 @@ namespace Vertigo.UI
 
         private void OnValidate()
         {
+            ReferenceValidator.Require(this, _shownCategory, nameof(_shownCategory));
             ReferenceValidator.Require(this, _rowContainer, nameof(_rowContainer));
             ReferenceValidator.Require(this, _rowPrefab, nameof(_rowPrefab));
         }
@@ -58,7 +62,7 @@ namespace Vertigo.UI
 
         private void HandleWalletChanged(WalletChangedEvent walletChanged)
         {
-            if (walletChanged.Type.Kind != RewardKind.Currency)
+            if (walletChanged.Type.Category != _shownCategory)
             {
                 return;
             }

@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 28a109ba795eb4d5bb192db4dbc3aca9, type: 3}
   m_Name: Smg
   m_EditorClassIdentifier: Assembly-CSharp::RewardTypeSO
-  displayName: SMG
-  icon: {fileID: -7069822948184546093, guid: f725c783c4bed4594a430fb6b457678f, type: 3}
+  _displayName: SMG
+  _icon: {fileID: -7069822948184546093, guid: f725c783c4bed4594a430fb6b457678f, type: 3}
+  _category: {fileID: 11400000, guid: 9c7761cb4a115480a9b64d768c59f363, type: 2}

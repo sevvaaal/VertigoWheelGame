@@ -73,6 +73,15 @@ namespace Vertigo.Tests.EditMode
         }
 
         [Test]
+        public void Wheel_RewardTypeWithoutCategory_IsInvalid()
+        {
+            RewardTypeSO uncategorized = _assets.CreateRewardType(null);
+            WheelSO wheel = _assets.CreateWheel(uncategorized, REWARDS_PER_WHEEL, 0);
+
+            Assert.IsNotEmpty(wheel.GetValidationErrors());
+        }
+
+        [Test]
         public void Wheel_SameBombSlotTwice_IsInvalid()
         {
             WheelSO wheel = _assets.CreateWheel(REWARDS_PER_WHEEL - 1, 0, 0);

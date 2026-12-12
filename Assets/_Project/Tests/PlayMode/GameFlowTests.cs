@@ -73,6 +73,7 @@ namespace Vertigo.Tests.PlayMode
         private const string ZONE_CONFIG_PATH = "Assets/_Project/Data/ZoneConfig.asset";
         private const string SAFE_ZONE_PATH = "Assets/_Project/Data/ZoneTypes/SafeZone.asset";
         private const string SUPER_ZONE_PATH = "Assets/_Project/Data/ZoneTypes/SuperZone.asset";
+        private const string REWARD_CATEGORY_FOLDER = "Assets/_Project/Data/RewardCategories";
         private const int VISIBLE_ZONE_COUNT = 9;
 
         // The fakes finish within a frame or two; the cap only keeps a broken flow from hanging the test run.
@@ -333,8 +334,15 @@ namespace Vertigo.Tests.PlayMode
 
         private void AssertWalletIsEmpty()
         {
-            CollectionAssert.IsEmpty(_wallet.Currencies);
-            CollectionAssert.IsEmpty(_wallet.Items);
+            string[] categoryGuids = AssetDatabase.FindAssets($"t:{nameof(RewardCategorySO)}", new[] { REWARD_CATEGORY_FOLDER });
+            Assert.IsNotEmpty(categoryGuids, $"No reward categories in {REWARD_CATEGORY_FOLDER}.");
+
+            foreach (string categoryGuid in categoryGuids)
+            {
+                string categoryPath = AssetDatabase.GUIDToAssetPath(categoryGuid);
+                RewardCategorySO category = AssetDatabase.LoadAssetAtPath<RewardCategorySO>(categoryPath);
+                CollectionAssert.IsEmpty(_wallet.GetAmounts(category), category.name);
+            }
         }
 
         private void AssertWalletHolds(IReadOnlyDictionary<RewardTypeSO, int> rewards)

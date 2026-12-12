@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 28a109ba795eb4d5bb192db4dbc3aca9, type: 3}
   m_Name: GoldChest
   m_EditorClassIdentifier: Assembly-CSharp::RewardTypeSO
-  displayName: Gold Chest
-  icon: {fileID: -4875417417886520195, guid: fa5629a75141a47d9bd381f7c42cf741, type: 3}
+  _displayName: Gold Chest
+  _icon: {fileID: -4875417417886520195, guid: fa5629a75141a47d9bd381f7c42cf741, type: 3}
+  _category: {fileID: 11400000, guid: 9c7761cb4a115480a9b64d768c59f363, type: 2}

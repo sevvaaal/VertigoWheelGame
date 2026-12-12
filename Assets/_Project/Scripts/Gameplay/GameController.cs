@@ -14,7 +14,7 @@ namespace Vertigo.Gameplay
         #region Fields
 
         private IEventBus _eventBus;
-        private GameStateMachine _stateMachine;
+        private IGameStateMachine _stateMachine;
         private ISpinResolver _spinResolver;
         private IWheelSpinner _wheelSpinner;
         private ISpinResultPresenter _resultPresenter;
@@ -53,7 +53,7 @@ namespace Vertigo.Gameplay
 
         #region Public Methods
 
-        public void Construct(IEventBus eventBus, GameStateMachine stateMachine, ISpinResolver spinResolver,
+        public void Construct(IEventBus eventBus, IGameStateMachine stateMachine, ISpinResolver spinResolver,
             IWheelSpinner wheelSpinner, ISpinResultPresenter resultPresenter, IRunProgress runProgress,
             IRunInventory runInventory, IWallet wallet)
         {

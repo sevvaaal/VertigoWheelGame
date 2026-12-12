@@ -8,7 +8,7 @@ using Vertigo.Gameplay;
 namespace Vertigo.UI
 {
     // The rewards won in this run, one row per reward type. It follows the run inventory over the event bus.
-    public class RewardListView : MonoBehaviour
+    public class RewardListView : MonoBehaviour, IRewardListView
     {
         #region Serialized Fields
 

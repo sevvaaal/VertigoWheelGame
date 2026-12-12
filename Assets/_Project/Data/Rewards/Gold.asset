@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RewardTypeSO
   _displayName: Gold
   _icon: {fileID: 952800183794916973, guid: 0976f7e78d9cf4949b2d38663012aaba, type: 3}
-  _kind: 1
+  _category: {fileID: 11400000, guid: 6f5cc4f068a954687990a903a88acdb9, type: 2}

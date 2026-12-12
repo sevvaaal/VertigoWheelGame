@@ -222,6 +222,33 @@ namespace Vertigo.Tests.EditMode
             Assert.AreEqual(GameState.Spinning, _lastEvent.Current);
             Assert.IsFalse(_lastEvent.CanSpin);
             Assert.IsFalse(_lastEvent.CanLeave);
+            Assert.IsFalse(_lastEvent.CanRestart);
+        }
+
+        [Test]
+        public void Bust_PublishesRestartOpen()
+        {
+            _stateMachine.TryStartSpin();
+            _stateMachine.ShowResult();
+            _stateMachine.Bust();
+
+            Assert.AreEqual(GameState.Busted, _lastEvent.Current);
+            Assert.IsTrue(_lastEvent.CanRestart);
+            Assert.IsFalse(_lastEvent.CanSpin);
+        }
+
+        [Test]
+        public void Restart_PublishesRestartClosedAndSpinOpen()
+        {
+            _stateMachine.SetZone(_zoneThatAllowsLeave);
+            _stateMachine.TryLeave();
+            Assert.IsTrue(_lastEvent.CanRestart);
+
+            _stateMachine.TryRestart();
+
+            Assert.AreEqual(GameState.Idle, _lastEvent.Current);
+            Assert.IsFalse(_lastEvent.CanRestart);
+            Assert.IsTrue(_lastEvent.CanSpin);
         }
 
         #endregion

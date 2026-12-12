@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Serialization;
+using Vertigo.Core;
 
 namespace Vertigo.Data
 {
@@ -14,7 +15,16 @@ namespace Vertigo.Data
         [FormerlySerializedAs("icon")]
         [SerializeField] private Sprite _icon;
 
-        [SerializeField] private RewardKind _kind = RewardKind.Item;
+        [SerializeField] private RewardCategorySO _category;
+
+        #endregion
+
+        #region Unity Methods
+
+        private void OnValidate()
+        {
+            ReferenceValidator.Require(this, _category, nameof(_category));
+        }
 
         #endregion
 
@@ -30,9 +40,9 @@ namespace Vertigo.Data
             get { return _icon; }
         }
 
-        public RewardKind Kind
+        public RewardCategorySO Category
         {
-            get { return _kind; }
+            get { return _category; }
         }
 
         #endregion

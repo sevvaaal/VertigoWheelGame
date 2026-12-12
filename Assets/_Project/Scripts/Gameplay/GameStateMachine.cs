@@ -6,7 +6,7 @@ using Vertigo.Data;
 namespace Vertigo.Gameplay
 {
     // The single source of truth for what the player can do right now. Buttons and popups follow its events.
-    public sealed class GameStateMachine
+    public sealed class GameStateMachine : IGameStateMachine
     {
         #region Types
 
@@ -83,7 +83,6 @@ namespace Vertigo.Gameplay
 
         #region Public Methods
 
-        // Player input can arrive at any time, so a click in the wrong state is ignored instead of treated as a bug.
         public bool TryStartSpin()
         {
             return TryFire(Trigger.StartSpin);
@@ -99,7 +98,6 @@ namespace Vertigo.Gameplay
             return TryFire(Trigger.Restart);
         }
 
-        // Called by our own flow code, so the wrong state here means a bug and throws.
         public void ShowResult()
         {
             Fire(Trigger.ShowResult);
@@ -129,7 +127,7 @@ namespace Vertigo.Gameplay
         // Re-sends the current state, so views can set themselves up at the start of the game.
         public void PublishCurrent()
         {
-            _eventBus.Publish(new GameStateChangedEvent(Current, Current, CanSpin, CanLeave));
+            _eventBus.Publish(new GameStateChangedEvent(Current, Current, CanSpin, CanLeave, CanRestart));
         }
 
         #endregion
@@ -167,7 +165,7 @@ namespace Vertigo.Gameplay
 
             GameState previous = Current;
             Current = next;
-            _eventBus.Publish(new GameStateChangedEvent(previous, Current, CanSpin, CanLeave));
+            _eventBus.Publish(new GameStateChangedEvent(previous, Current, CanSpin, CanLeave, CanRestart));
         }
 
         #endregion

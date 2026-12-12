@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 28a109ba795eb4d5bb192db4dbc3aca9, type: 3}
   m_Name: Helmet
   m_EditorClassIdentifier: Assembly-CSharp::RewardTypeSO
-  displayName: Helmet
-  icon: {fileID: -427936682113137119, guid: 7f14cb1a4ee7c426299ac0dc56ea475d, type: 3}
+  _displayName: Helmet
+  _icon: {fileID: -427936682113137119, guid: 7f14cb1a4ee7c426299ac0dc56ea475d, type: 3}
+  _category: {fileID: 11400000, guid: 9c7761cb4a115480a9b64d768c59f363, type: 2}

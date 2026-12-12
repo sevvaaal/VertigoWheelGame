@@ -12,25 +12,47 @@ namespace Vertigo.Tests.EditMode
         #region Fields
 
         private readonly List<Object> _created = new List<Object>();
+        private RewardCategorySO _defaultCategory;
 
         #endregion
 
         #region Public Methods
 
-        public RewardTypeSO CreateRewardType(RewardKind kind = RewardKind.Item)
+        public RewardCategorySO CreateRewardCategory()
+        {
+            return Track(ScriptableObject.CreateInstance<RewardCategorySO>());
+        }
+
+        // For tests that do not care about the category: every type gets the same one, so it is valid.
+        public RewardTypeSO CreateRewardType()
+        {
+            if (!_defaultCategory)
+            {
+                _defaultCategory = CreateRewardCategory();
+            }
+
+            return CreateRewardType(_defaultCategory);
+        }
+
+        // Null leaves the type without a category, which is invalid.
+        public RewardTypeSO CreateRewardType(RewardCategorySO category)
         {
             RewardTypeSO rewardType = Track(ScriptableObject.CreateInstance<RewardTypeSO>());
 
             SerializedObject serialized = new SerializedObject(rewardType);
-            serialized.FindProperty("_kind").enumValueIndex = (int)kind;
+            serialized.FindProperty("_category").objectReferenceValue = category;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return rewardType;
         }
 
         public WheelSO CreateWheel(int rewardCount, params int[] bombSlots)
         {
+            return CreateWheel(CreateRewardType(), rewardCount, bombSlots);
+        }
+
+        public WheelSO CreateWheel(RewardTypeSO rewardType, int rewardCount, params int[] bombSlots)
+        {
             WheelSO wheel = Track(ScriptableObject.CreateInstance<WheelSO>());
-            RewardTypeSO rewardType = CreateRewardType();
 
             SerializedObject serialized = new SerializedObject(wheel);
             SerializedProperty rewards = serialized.FindProperty("_rewards");
@@ -94,6 +116,7 @@ namespace Vertigo.Tests.EditMode
             }
 
             _created.Clear();
+            _defaultCategory = null;
         }
 
         #endregion

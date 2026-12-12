@@ -45,21 +45,21 @@ All three are the same moment of one Android run (zone 5, a safe zone), captured
 | Criterion | How it is met |
 |---|---|
 | **Spin result** | `SpinResolver` picks the winning slice from an injected `IRandomSource` (`UnityRandomSource` in the game, a fake in tests). `WheelSpinner` only rotates to the index it is given. Tested in `SpinResolverTests` and `GameFlowTests`. |
-| **State machine** | `GameStateMachine`, as above. `Try…` methods are for player input (a click in the wrong state is ignored); flow methods throw on a wrong state, because that would be a bug. |
+| **State machine** | `GameStateMachine` behind `IGameStateMachine`, as above. `Try…` methods are for player input (a click in the wrong state is ignored); flow methods throw on a wrong state, because that would be a bug. |
 | **Zone definitions** | Zone types are `ZoneTypeSO` assets (interval, bomb count, color, wheel tiers) in `ZoneConfig`'s priority list, plus a default type. `ZoneRules`, the zone bar colors and the "next … zone" labels all read that data. There is no enum, if-chain or switch, so **a new zone type is a new asset in the list**. |
-| **Dependency direction** | `GameController` has no Inspector fields. It receives `ISpinResolver`, `IWheelSpinner`, `ISpinResultPresenter`, `IRunProgress` (which reaches the rules through `IZoneRules`), `IRunInventory` and `IWallet`, plus the `GameStateMachine`, through `Construct`. `GameBootstrapper` is the one place that creates and connects everything. |
+| **Dependency direction** | `GameController` has no Inspector fields. It receives `IGameStateMachine`, `ISpinResolver`, `IWheelSpinner`, `ISpinResultPresenter`, `IRunProgress` (which reaches the rules through `IZoneRules`), `IRunInventory` and `IWallet` through `Construct`. `SpinResultPresenter` in turn depends only on `IWheelView`, `IRewardListView` and `IRewardFlyEffect`, which return coroutines rather than DOTween tweens; it is tested with fakes in `SpinResultPresenterTests`. `GameBootstrapper` is the one place that creates and connects everything. |
 | **Responsibilities** | Views do no game math: `RunProgress` computes the slice amounts and the zone bar contents (`ZoneBarModel`), and views receive them in `ZoneChangedEvent`. The controller only runs the flow. Result effects live in `SpinResultPresenter`, rules in `ZoneRules`, run state in `RunProgress`, number text in `NumberFormatter`. |
 | **Event manager** | `EventBus` with type-safe `Subscribe<T>`, `Unsubscribe<T>` and `Publish<T>` (`T : struct, IGameEvent`). Views and the game flow talk to each other only through it; the controller calls the services it is given directly. Tested in `EventBusTests`. |
-| **Wallet** | `Wallet` receives the rewards on Leave, keeps **currencies and items apart** by each reward type's kind, holds any number of currencies, and allows spending only currencies (`TrySpend`). It is kept across runs while the app is open (not saved to disk). Tested in `WalletTests` and `GameFlowTests`. |
+| **Wallet** | `Wallet` receives the rewards on Leave, holds any number of currencies, and keeps **currencies and items apart** by each reward type's category: `RewardCategorySO` assets (`Currency`, `Item`) assigned on every `RewardTypeSO`. The wallet has no currency or item logic of its own; `WalletView` lists the one category set in its Inspector. A reward type without a category is an error in the editor and stops the game at startup. It is kept across runs while the app is open (not saved to disk). Nothing in the game spends currency yet, so there is no spending API. Tested in `WalletTests`, `ZoneConfigAssetTests` and `GameFlowTests`. |
 
 ### D. Lifecycle and correctness
 | Criterion | How it is met |
 |---|---|
-| **Subscribe / unsubscribe** | Every `Subscribe` (in `Construct`) has an `Unsubscribe` in `OnDestroy`, and every `AddListener` (in `Awake`) has a `RemoveListener` in `OnDestroy`. |
+| **Subscribe / unsubscribe** | Every `Subscribe` (in `Construct`) has an `Unsubscribe` in `OnDestroy`. The only `AddListener` is in `ButtonView.Awake`, with its `RemoveListener` in `OnDestroy`; every button, popup buttons included, is a `ButtonView`. |
 | **Tweens** | Every tween, including the infinite glow loops, is stored in a field and killed in `OnDestroy`. |
 | **Coroutines** | The result sequence is stored in `_resultCoroutine` and stopped with `StopCoroutine` in `OnDestroy`. Restart is only allowed after the sequence has finished (`Busted` or `Collected`), and it resets the run before the state changes, in the same order as Leave. |
 | **Callbacks** | No lambdas anywhere; tween and event callbacks are named methods (e.g. `HandleFlightComplete`). |
-| **Null checks** | Unity objects are checked with `if (obj)`. Every component with Inspector references checks them in `OnValidate` (`ReferenceValidator`), so a missing one is an error in the Console that selects the object when clicked. `UIChildFinder` reports a missing child as an error, and callers check its result. |
+| **Null checks** | Unity objects are checked with `if (obj)`. Every component with Inspector references checks them in `OnValidate` (`ReferenceValidator`), so a missing one is an error in the Console that selects the object when clicked. |
 | **Inspector bounds** | All 27 serialized numbers have `[Min]` or `[Range]`. Setups that would break the game stop it before it starts, with an error: a zone interval below 1 (`ZoneRules`, tested), a wrong bomb count or a missing wheel (config validation), an empty zone bar (`GameBootstrapper`). Half-filled lists in the Inspector are reported in the editor and skipped at runtime. Popups and panels set themselves up in `Construct`, so they also work if saved inactive in the scene. |
 
 ### E. Code standards
@@ -78,7 +78,7 @@ All three are the same moment of one Android run (zone 5, a safe zone), captured
 |---|---|
 | **Branch** | All revision work was done on the `revision` branch and merged into `main` through a pull request. |
 | **Repo cleanup** | TextMesh Pro examples, the unused `InputSystem_Actions` template and the test-only `startZone` field are removed. |
-| **Tests** | **78 EditMode + 9 PlayMode tests.** The PlayMode tests run the real `GameController` with the real `ZoneConfig`: spin result, bomb flow, restart, Leave rule (blocked on normal zones, allowed on safe and super zones, checked on every zone up to the first super zone) and wallet. |
+| **Tests** | **84 EditMode + 9 PlayMode tests.** The PlayMode tests run the real `GameController` with the real `ZoneConfig`: spin result, bomb flow, restart, Leave rule (blocked on normal zones, allowed on safe and super zones, checked on every zone up to the first super zone) and wallet. |
 | **Release** | New [Release v2.0](https://github.com/sevvaaal/VertigoWheelGame/releases) with the APK; new gameplay video and screenshots at all three ratios. |
 
 ## Architecture
@@ -87,7 +87,7 @@ All three are the same moment of one Android run (zone 5, a safe zone), captured
 flowchart LR
     Input["Spin / Leave / Restart<br/>buttons"] -- "…RequestedEvent" --> Bus(("EventBus"))
     Bus --> GC["GameController<br/>(flow only)"]
-    GC --> SM["GameStateMachine"]
+    GC --> SM["IGameStateMachine"]
     GC --> SR["ISpinResolver"]
     GC --> WS["IWheelSpinner"]
     GC --> RP["RunProgress"]
@@ -116,15 +116,15 @@ stateDiagram-v2
 |---|---|
 | **Bootstrap** | `GameBootstrapper`: the composition root. It validates the config, creates the plain C# objects and hands every dependency in through `Construct`. |
 | **Core** | `EventBus`, `NumberFormatter`, `ReferenceValidator`. |
-| **Data** (ScriptableObjects) | `RewardTypeSO` (item or currency), `WheelSO` (rewards and bomb slots), `ZoneTypeSO` (interval, bomb count, color, wheel tiers), `ZoneConfigSO`. All editable in the Inspector and validated. |
+| **Data** (ScriptableObjects) | `RewardTypeSO` (icon and `RewardCategorySO`), `WheelSO` (rewards and bomb slots), `ZoneTypeSO` (interval, bomb count, color, wheel tiers), `ZoneConfigSO`. All editable in the Inspector and validated. |
 | **Gameplay** (plain C#, except the controller) | `GameStateMachine`, `SpinResolver`, `ZoneRules`, `RunProgress`, `RunInventory`, `GameController`, and the events. |
 | **Economy** | `Wallet`. |
-| **UI** (MonoBehaviours) | Views that show what they are told and report input: `WheelSpinner`, `WheelView`, `ZoneBarView`, `RewardListView`, `WalletView`, `PopupView` → `BombPopup` / `CollectPopup`, `ButtonView` → `SpinButtonView` / `LeaveButtonView`, `SpinResultPresenter`, `RewardFlyEffect`. |
+| **UI** (MonoBehaviours) | Views that show what they are told and report input: `WheelSpinner`, `WheelView`, `ZoneBarView`, `RewardListView`, `WalletView`, `PopupView` → `BombPopup` / `CollectPopup`, `ButtonView` → `SpinButtonView` / `LeaveButtonView` / `RestartButtonView` (Restart and Play Again), `SpinResultPresenter`, `RewardFlyEffect`. |
 
 ### SOLID and patterns
 - **Single responsibility:** picking the slice (`SpinResolver`), rotating (`WheelSpinner`), drawing (`WheelView`), rules (`ZoneRules`), run state (`RunProgress`), totals (`RunInventory`, `Wallet`), effects (`SpinResultPresenter`) and flow (`GameController`) are separate classes.
-- **Open/closed:** a new zone type, wheel, tier or reward is a new asset. A new popup or button inherits `PopupView` or `ButtonView`.
-- **Dependency inversion:** the controller depends on interfaces and gets them handed in, which is what lets the PlayMode tests swap in fakes.
+- **Open/closed:** a new zone type, wheel, tier, reward or reward category is a new asset. A new popup or button inherits `PopupView` or `ButtonView`.
+- **Dependency inversion:** the controller and the result presenter depend on interfaces and get them handed in, which is what lets the tests swap in fakes.
 - **Patterns:** event bus (observer), state machine, composition root, object pool, template method (`PopupView.ShouldShow`, `ButtonView.IsAvailable`).
 
 ## Reward progression
@@ -150,19 +150,19 @@ These are base amounts; each zone adds 10% (`ZoneConfig > Reward Growth Per Zone
 ```
 Assets/_Project/
 ├── Art/            UI sprites (from the demo content) and UIAtlas (Sprite Atlas V2)
-├── Data/           Rewards/, Wheels/ (6 wheels), ZoneTypes/ (Normal, Safe, Super), ZoneConfig
+├── Data/           RewardCategories/ (Currency, Item), Rewards/, Wheels/ (6 wheels), ZoneTypes/ (Normal, Safe, Super), ZoneConfig
 ├── Prefabs/        ui_group_slice, ui_group_reward_row, ui_image_reward_fly_value
 │   └── UI/         ui_panel_zone_bar, ui_panel_rewards, ui_panel_wallet, ui_popup_bomb, ui_popup_collect
 ├── Scenes/         GameScene
 ├── Scripts/        Vertigo.Runtime assembly
 │   ├── Bootstrap/  GameBootstrapper
 │   ├── Core/       EventBus, NumberFormatter, ReferenceValidator
-│   ├── Data/       RewardTypeSO, Reward, SliceData, WheelSO, WheelTier, ZoneTypeSO, ZoneConfigSO
+│   ├── Data/       RewardCategorySO, RewardTypeSO, Reward, SliceData, WheelSO, WheelTier, ZoneTypeSO, ZoneConfigSO
 │   ├── Economy/    Wallet
 │   ├── Gameplay/   GameController, GameStateMachine, SpinResolver, ZoneRules, RunProgress, RunInventory, Events/
 │   └── UI/         views, popups, buttons, pools
 └── Tests/
-    ├── EditMode/   Vertigo.Tests.EditMode: rules, state machine, event bus, data validation, wallet, formatter
+    ├── EditMode/   Vertigo.Tests.EditMode: rules, state machine, event bus, data validation, wallet, result presenter, formatter
     └── PlayMode/   Vertigo.Tests.PlayMode: the game flow through the real GameController
 ```
 
@@ -175,14 +175,14 @@ Assets/_Project/
 | Naming and `_value` | See table B |
 | No Raycast Target / Maskable on unnecessary images | Raycast only on button graphics and popup blockers; Maskable only inside the zone bar's `RectMask2D` |
 | UI animators not on the root | Animations run on dedicated children: the popup panels (not the popup roots), the zone strip, the glow and flash images, the wheel inside `ui_group_wheel` |
-| Button references set from OnValidate | `ButtonView`, `BombPopup` and `CollectPopup` find their buttons in `OnValidate` |
+| Button references set from OnValidate | Every button is a `ButtonView`, which sets its `Button` and `CanvasGroup` in `OnValidate` |
 | No OnClick from the editor | Every click is connected in code with `AddListener` (and removed with `RemoveListener`) |
 | Sliced sprites, no stretched images | Buttons and panels use sliced sprites; other images use Preserve Aspect |
 | ScriptableObjects, DOTween, Sprite Atlas | Data assets above; DOTween for the spin, pop-ins, zone slide, flying icons, count-up, shake and glow; `UIAtlas` packs all UI art |
 
 ## Rule interpretations
 - **Leaving.** The game follows the case rule: *"Player can choose to leave when wheel is not spinning and when the zone is safe or at the super zone"*. Each zone type asset has an **Allows Leave** flag (on for `SafeZone` and `SuperZone`, off for `NormalZone`). `GameController` hands the current zone type to `GameStateMachine.SetZone` whenever the zone changes, and the `(Idle, Leave)` transition only fires when that flag is on, so a new zone type sets its own rule in data. Covered by `GameStateMachineTests`, `ZoneConfigAssetTests` and the PlayMode `Leave*` tests.
-- **Wallet panel.** The panel lists currencies, the balances a player could spend. Collected items are stored in the wallet as well (`Wallet.Items`), only not listed.
+- **Wallet panel.** The panel lists the `Currency` category. Collected items are stored in the wallet as well (`Wallet.GetAmounts(Item)`), only not listed.
 
 ## Android build notes
 - IL2CPP, ARM64, landscape only (both landscape sides). Version 2.0 (version code 2).

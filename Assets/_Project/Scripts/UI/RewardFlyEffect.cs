@@ -1,3 +1,4 @@
+using System.Collections;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.Pool;
@@ -8,7 +9,7 @@ using Vertigo.Core;
 namespace Vertigo.UI
 {
     // A copy of the won reward's icon flies from the wheel into the rewards panel. The icon object is reused.
-    public class RewardFlyEffect : MonoBehaviour
+    public class RewardFlyEffect : MonoBehaviour, IRewardFlyEffect
     {
         #region Serialized Fields
 
@@ -55,8 +56,8 @@ namespace Vertigo.UI
 
         #region Public Methods
 
-        // Returns the tween, so the caller can wait for the icon to arrive.
-        public Tween Fly(Sprite icon, Vector3 fromWorldPosition, Transform target)
+        // Ends when the icon has arrived.
+        public IEnumerator FlyCoroutine(Sprite icon, Vector3 fromWorldPosition, Transform target)
         {
             // Only one result plays at a time; finishing an old flight returns its icon to the pool first.
             _flight?.Complete(true);
@@ -70,7 +71,7 @@ namespace Vertigo.UI
             _flight.Append(_flyingIcon.transform.DOMove(target.position, _flyDuration).SetEase(Ease.InQuad));
             _flight.Join(_flyingIcon.transform.DOScale(_endScale, _flyDuration));
             _flight.OnComplete(HandleFlightComplete);
-            return _flight;
+            yield return _flight.WaitForCompletion();
         }
 
         #endregion

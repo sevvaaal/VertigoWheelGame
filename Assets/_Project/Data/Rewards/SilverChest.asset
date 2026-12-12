@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 28a109ba795eb4d5bb192db4dbc3aca9, type: 3}
   m_Name: SilverChest
   m_EditorClassIdentifier: Assembly-CSharp::RewardTypeSO
-  displayName: Silver Chest
-  icon: {fileID: -2733076883953118537, guid: 92e7165e7452647c581168c11a69d1da, type: 3}
+  _displayName: Silver Chest
+  _icon: {fileID: -2733076883953118537, guid: 92e7165e7452647c581168c11a69d1da, type: 3}
+  _category: {fileID: 11400000, guid: 9c7761cb4a115480a9b64d768c59f363, type: 2}

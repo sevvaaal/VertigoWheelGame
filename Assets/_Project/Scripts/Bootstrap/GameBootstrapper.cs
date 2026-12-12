@@ -23,10 +23,13 @@ namespace Vertigo.Bootstrap
         [SerializeField] private WheelView _wheelView;
         [SerializeField] private ZoneBarView _zoneBar;
         [SerializeField] private SpinResultPresenter _resultPresenter;
+        [SerializeField] private RewardFlyEffect _rewardFly;
         [SerializeField] private SpinButtonView _spinButton;
         [SerializeField] private LeaveButtonView _leaveButton;
         [SerializeField] private BombPopup _bombPopup;
+        [SerializeField] private RestartButtonView _restartButton;
         [SerializeField] private CollectPopup _collectPopup;
+        [SerializeField] private RestartButtonView _playAgainButton;
         [SerializeField] private RewardListView _rewardList;
         [SerializeField] private WalletView _walletView;
 
@@ -42,10 +45,13 @@ namespace Vertigo.Bootstrap
             ReferenceValidator.Require(this, _wheelView, nameof(_wheelView));
             ReferenceValidator.Require(this, _zoneBar, nameof(_zoneBar));
             ReferenceValidator.Require(this, _resultPresenter, nameof(_resultPresenter));
+            ReferenceValidator.Require(this, _rewardFly, nameof(_rewardFly));
             ReferenceValidator.Require(this, _spinButton, nameof(_spinButton));
             ReferenceValidator.Require(this, _leaveButton, nameof(_leaveButton));
             ReferenceValidator.Require(this, _bombPopup, nameof(_bombPopup));
+            ReferenceValidator.Require(this, _restartButton, nameof(_restartButton));
             ReferenceValidator.Require(this, _collectPopup, nameof(_collectPopup));
+            ReferenceValidator.Require(this, _playAgainButton, nameof(_playAgainButton));
             ReferenceValidator.Require(this, _rewardList, nameof(_rewardList));
             ReferenceValidator.Require(this, _walletView, nameof(_walletView));
         }
@@ -74,10 +80,13 @@ namespace Vertigo.Bootstrap
             _zoneBar.Construct(eventBus);
             _spinButton.Construct(eventBus);
             _leaveButton.Construct(eventBus);
+            _restartButton.Construct(eventBus);
+            _playAgainButton.Construct(eventBus);
             _bombPopup.Construct(eventBus);
             _collectPopup.Construct(eventBus);
             _rewardList.Construct(eventBus);
             _walletView.Construct(eventBus);
+            _resultPresenter.Construct(_wheelView, _rewardList, _rewardFly);
             _gameController.Construct(eventBus, stateMachine, spinResolver, _wheelSpinner, _resultPresenter,
                 runProgress, runInventory, wallet);
         }

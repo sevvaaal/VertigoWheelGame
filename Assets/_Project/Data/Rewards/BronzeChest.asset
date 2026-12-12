@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 28a109ba795eb4d5bb192db4dbc3aca9, type: 3}
   m_Name: BronzeChest
   m_EditorClassIdentifier: Assembly-CSharp::RewardTypeSO
-  displayName: Bronze Chest
-  icon: {fileID: -8731708261444831326, guid: deff209ce4e9b4a84a7c5c6845e601c3, type: 3}
+  _displayName: Bronze Chest
+  _icon: {fileID: -8731708261444831326, guid: deff209ce4e9b4a84a7c5c6845e601c3, type: 3}
+  _category: {fileID: 11400000, guid: 9c7761cb4a115480a9b64d768c59f363, type: 2}

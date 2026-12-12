@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
@@ -10,7 +11,7 @@ using Vertigo.Gameplay;
 namespace Vertigo.UI
 {
     // Draws the current wheel (art, slices, amounts) and plays its effects. It is told what to show, it does not calculate it.
-    public class WheelView : MonoBehaviour
+    public class WheelView : MonoBehaviour, IWheelView
     {
         #region Constants
 
@@ -140,8 +141,8 @@ namespace Vertigo.UI
             return _sliceViews[sliceIndex].transform.position;
         }
 
-        // A flash at the pointer and a punch on the winning slice. Returns the tween so the caller can wait for it.
-        public Tween PlayWinEffect(int sliceIndex)
+        // A flash at the pointer and a punch on the winning slice.
+        public IEnumerator PlayWinEffectCoroutine(int sliceIndex)
         {
             _effectTween?.Kill(true);
 
@@ -153,14 +154,14 @@ namespace Vertigo.UI
             effect.Join(_flash.DOFade(0f, _effectDuration));
             effect.Join(_sliceViews[sliceIndex].transform.DOPunchScale(Vector3.one * _slicePunch, _effectDuration));
             _effectTween = effect;
-            return effect;
+            yield return effect.WaitForCompletion();
         }
 
-        public Tween PlayBombShake()
+        public IEnumerator PlayBombShakeCoroutine()
         {
             _effectTween?.Kill(true);
             _effectTween = _sliceContainer.DOShakeAnchorPos(_bombShakeDuration, _bombShakeStrength, _bombShakeVibrato);
-            return _effectTween;
+            yield return _effectTween.WaitForCompletion();
         }
 
         #endregion

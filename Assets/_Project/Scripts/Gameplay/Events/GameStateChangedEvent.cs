@@ -7,12 +7,13 @@ namespace Vertigo.Gameplay
     {
         #region Constructor
 
-        public GameStateChangedEvent(GameState previous, GameState current, bool canSpin, bool canLeave)
+        public GameStateChangedEvent(GameState previous, GameState current, bool canSpin, bool canLeave, bool canRestart)
         {
             Previous = previous;
             Current = current;
             CanSpin = canSpin;
             CanLeave = canLeave;
+            CanRestart = canRestart;
         }
 
         #endregion
@@ -26,6 +27,8 @@ namespace Vertigo.Gameplay
         public bool CanSpin { get; }
 
         public bool CanLeave { get; }
+
+        public bool CanRestart { get; }
 
         #endregion
     }
