@@ -13,5 +13,10 @@ MonoBehaviour:
   m_Name: SuperChest
   m_EditorClassIdentifier: Assembly-CSharp::RewardTypeSO
   _displayName: Super Chest
-  _icon: {fileID: -5371827261078721444, guid: 107438ceb709b4f86b8d0df00c718f54, type: 3}
+  _icon:
+    m_AssetGUID: fbcbd3ef46dd4121b074a28e4511bb5b
+    m_SubObjectName: UI_icon_chest_super_nolight_0
+    m_SubObjectType: UnityEngine.Sprite, UnityEngine.CoreModule, Version=0.0.0.0,
+      Culture=neutral, PublicKeyToken=null
+    m_EditorAssetChanged: 0
   _category: {fileID: 11400000, guid: 9c7761cb4a115480a9b64d768c59f363, type: 2}

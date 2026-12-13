@@ -118,6 +118,10 @@ namespace Vertigo.Data
                 {
                     errors.Add($"reward {rewardIndex} ({_rewards[rewardIndex].Type.name}) has no reward category.");
                 }
+                else if (!_rewards[rewardIndex].Type.HasIcon)
+                {
+                    errors.Add($"reward {rewardIndex} ({_rewards[rewardIndex].Type.name}) has no icon.");
+                }
                 else if (_rewards[rewardIndex].Amount < 1)
                 {
                     errors.Add($"reward {rewardIndex} ({_rewards[rewardIndex].Type.name}) has an amount below 1.");

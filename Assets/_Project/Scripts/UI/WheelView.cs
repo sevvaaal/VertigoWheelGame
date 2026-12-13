@@ -4,6 +4,7 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.Serialization;
 using UnityEngine.UI;
+using Vertigo.Content;
 using Vertigo.Core;
 using Vertigo.Data;
 using Vertigo.Gameplay;
@@ -81,6 +82,7 @@ namespace Vertigo.UI
 
         private readonly List<SliceView> _sliceViews = new List<SliceView>();
         private IEventBus _eventBus;
+        private IIconProvider _iconProvider;
         private Tween _glowTurnTween;
         private Tween _glowBreathTween;
         private Tween _effectTween;
@@ -127,8 +129,9 @@ namespace Vertigo.UI
 
         #region Public Methods
 
-        public void Construct(IEventBus eventBus)
+        public void Construct(IEventBus eventBus, IIconProvider iconProvider)
         {
+            _iconProvider = iconProvider;
             _eventBus = eventBus;
             _eventBus.Subscribe<ZoneChangedEvent>(HandleZoneChanged);
         }
@@ -177,7 +180,9 @@ namespace Vertigo.UI
             {
                 SliceView sliceView = GetOrCreateSliceView(sliceIndex);
                 PlaceOnCircle(sliceView.transform, sliceIndex * anglePerSlice);
-                sliceView.Setup(slices[sliceIndex], wheel.BombIcon, zoneChanged.SliceAmounts[sliceIndex]);
+                SliceData slice = slices[sliceIndex];
+                Sprite icon = slice.IsBomb ? wheel.BombIcon : _iconProvider.GetIcon(slice.Reward.Type);
+                sliceView.Setup(slice, icon, zoneChanged.SliceAmounts[sliceIndex]);
             }
 
             for (int sliceIndex = slices.Count; sliceIndex < _sliceViews.Count; sliceIndex++)

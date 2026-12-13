@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Vertigo.Content;
 using Vertigo.Core;
 using Vertigo.Data;
 using Vertigo.Economy;
@@ -23,6 +24,7 @@ namespace Vertigo.UI
         private readonly Dictionary<RewardTypeSO, RewardRowView> _rows = new Dictionary<RewardTypeSO, RewardRowView>();
         private RewardRowPool _rowPool;
         private IEventBus _eventBus;
+        private IIconProvider _iconProvider;
 
         #endregion
 
@@ -47,8 +49,9 @@ namespace Vertigo.UI
 
         #region Public Methods
 
-        public void Construct(IEventBus eventBus)
+        public void Construct(IEventBus eventBus, IIconProvider iconProvider)
         {
+            _iconProvider = iconProvider;
             // Created here rather than in Awake, so the pool exists before the first event even if the panel starts inactive.
             _rowPool = new RewardRowPool(_rowPrefab, _rowContainer);
             _eventBus = eventBus;
@@ -68,7 +71,7 @@ namespace Vertigo.UI
 
             if (!_rows.TryGetValue(walletChanged.Type, out RewardRowView row))
             {
-                row = _rowPool.Get(walletChanged.Type.Icon);
+                row = _rowPool.Get(_iconProvider.GetIcon(walletChanged.Type));
                 _rows[walletChanged.Type] = row;
             }
 

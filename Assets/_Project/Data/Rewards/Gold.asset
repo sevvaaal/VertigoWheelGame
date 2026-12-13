@@ -13,5 +13,10 @@ MonoBehaviour:
   m_Name: Gold
   m_EditorClassIdentifier: Assembly-CSharp::RewardTypeSO
   _displayName: Gold
-  _icon: {fileID: 952800183794916973, guid: 0976f7e78d9cf4949b2d38663012aaba, type: 3}
+  _icon:
+    m_AssetGUID: fbcbd3ef46dd4121b074a28e4511bb5b
+    m_SubObjectName: UI_icon_gold_0
+    m_SubObjectType: UnityEngine.Sprite, UnityEngine.CoreModule, Version=0.0.0.0,
+      Culture=neutral, PublicKeyToken=null
+    m_EditorAssetChanged: 0
   _category: {fileID: 11400000, guid: 6f5cc4f068a954687990a903a88acdb9, type: 2}

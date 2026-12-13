@@ -37,10 +37,18 @@ namespace Vertigo.Tests.EditMode
         // Null leaves the type without a category, which is invalid.
         public RewardTypeSO CreateRewardType(RewardCategorySO category)
         {
+            return CreateRewardType(category, true);
+        }
+
+        // The icon is a made-up address: valid for the data checks, but nothing can load it.
+        public RewardTypeSO CreateRewardType(RewardCategorySO category, bool hasIcon)
+        {
             RewardTypeSO rewardType = Track(ScriptableObject.CreateInstance<RewardTypeSO>());
 
             SerializedObject serialized = new SerializedObject(rewardType);
             serialized.FindProperty("_category").objectReferenceValue = category;
+            serialized.FindProperty("_icon.m_AssetGUID").stringValue = hasIcon ? System.Guid.NewGuid().ToString("N") : string.Empty;
+            serialized.FindProperty("_icon.m_SubObjectName").stringValue = hasIcon ? "Icon" : string.Empty;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return rewardType;
         }

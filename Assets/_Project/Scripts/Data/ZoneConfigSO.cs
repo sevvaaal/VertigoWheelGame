@@ -55,6 +55,20 @@ namespace Vertigo.Data
 
         #region Public Methods
 
+        // Only meaningful once GetValidationErrors is empty: it assumes every tier has a wheel and every reward a type.
+        public HashSet<RewardTypeSO> GetRewardTypes()
+        {
+            HashSet<RewardTypeSO> rewardTypes = new HashSet<RewardTypeSO>();
+            AddRewardTypes(_defaultZoneType, rewardTypes);
+
+            foreach (ZoneTypeSO zoneType in _specialZoneTypes)
+            {
+                AddRewardTypes(zoneType, rewardTypes);
+            }
+
+            return rewardTypes;
+        }
+
         public List<string> GetValidationErrors()
         {
             List<string> errors = new List<string>();
@@ -86,6 +100,24 @@ namespace Vertigo.Data
             }
 
             return errors;
+        }
+
+        #endregion
+
+        #region Private Methods
+
+        private static void AddRewardTypes(ZoneTypeSO zoneType, HashSet<RewardTypeSO> rewardTypes)
+        {
+            foreach (WheelTier tier in zoneType.WheelTiers)
+            {
+                foreach (SliceData slice in tier.Wheel.Slices)
+                {
+                    if (!slice.IsBomb)
+                    {
+                        rewardTypes.Add(slice.Reward.Type);
+                    }
+                }
+            }
         }
 
         #endregion

@@ -1,6 +1,6 @@
 # Vertigo Wheel: Game Developer Demo
 
-A wheel of fortune risk game inspired by Critical Strike's card game, made with **Unity 2021.3.45f2 LTS**, C#, DOTween and TextMeshPro. Landscape, for Android.
+A wheel of fortune risk game inspired by Critical Strike's card game, made with **Unity 2021.3.45f2 LTS**, C#, DOTween, TextMeshPro and Addressables. Landscape, for Android.
 
 **APK:** [Release v2.0](https://github.com/sevvaaal/VertigoWheelGame/releases) · **Video:** [`Media/vertigo_gameplay.mp4`](Media/vertigo_gameplay.mp4) (recorded from the Android build)
 
@@ -65,20 +65,22 @@ All three are the same moment of one Android run (zone 5, a safe zone), captured
 ### E. Code standards
 | Criterion | How it is met |
 |---|---|
-| **Namespace** | Every file: `Vertigo.Core`, `.Data`, `.Gameplay`, `.Economy`, `.UI`, `.Bootstrap`, `.Tests.EditMode`, `.Tests.PlayMode`. |
+| **Namespace** | Every file: `Vertigo.Core`, `.Data`, `.Gameplay`, `.Economy`, `.Content`, `.UI`, `.Bootstrap`, `.Tests.EditMode`, `.Tests.PlayMode`. |
 | **Naming** | `_camelCase` private fields, `SCREAMING_SNAKE_CASE` constants, `…Coroutine` suffix on coroutines. Renamed serialized fields keep their Inspector values with `[FormerlySerializedAs]`. |
 | **Format** | Block-bodied members only, grouped with `#region`. |
 | **Comments** | Only where the code cannot say *why*. |
 | **Constants** | Magic numbers moved to serialized fields (with bounds) or named constants. |
 | **Number format** | `NumberFormatter` is the single place amounts become text: `x19,500` on the wheel, `19,500` in the panels. It uses a fixed culture, so a Turkish phone shows the same (tested). |
 | **Pooling** | The wheel reuses its slice objects between zones. Reward rows (rewards panel, collect popup, wallet) come from `RewardRowPool` and flying icons from a pool in `RewardFlyEffect`, both built on Unity's `ObjectPool<T>`. |
+| **Addressables** | The 11 reward icons live in their own atlas, `RewardIconsAtlas`, the only entry of the `RewardIcons` Addressables group (Addressables 1.21.21, built with the player). A `RewardTypeSO` holds an `AssetReferenceAtlasedSprite`, not the sprite, so nothing in the scene pulls the icons into the player: they ship once, in the bundle. Before the game starts, `GameBootstrapper` has `AddressableIconProvider` load the icons of every wheel in the `ZoneConfig` in parallel; the buttons stay off until then, and if an icon fails to load the game does not start. The views ask `IIconProvider` for icons, and the handles are released when the scene closes. Wheel art and the bomb icon stay in `UIAtlas`, because the scene and prefabs use them directly. Tested in `AddressableIconProviderTests` (loads every icon through the real settings) and `RewardIconAssetTests` (the atlas is addressable, every reward type points into it, and no build scene or `UIAtlas` holds a second copy). |
+| **Sprite meshes** | Every UI sprite imports with a Full Rect mesh. A UI `Image` draws the sprite's whole rectangle, while an atlas packs a tight sprite by its outline, so its neighbours end up in its transparent corners and show on screen; this only shows in a build. Kept by `UISpriteImportTests`. |
 
 ### F. Delivery
 | Criterion | How it is met |
 |---|---|
 | **Branch** | All revision work was done on the `revision` branch and merged into `main` through a pull request. |
 | **Repo cleanup** | TextMesh Pro examples, the unused `InputSystem_Actions` template and the test-only `startZone` field are removed. |
-| **Tests** | **96 EditMode + 9 PlayMode tests.** The PlayMode tests run the real `GameController` with the real `ZoneConfig`: spin result, bomb flow, restart, Leave rule (blocked on normal zones, allowed on safe and super zones, checked on every zone up to the first super zone) and wallet. |
+| **Tests** | **102 EditMode + 11 PlayMode tests.** The PlayMode tests run the real `GameController` with the real `ZoneConfig`: spin result, bomb flow, restart, Leave rule (blocked on normal zones, allowed on safe and super zones, checked on every zone up to the first super zone) and wallet. |
 | **Release** | New [Release v2.0](https://github.com/sevvaaal/VertigoWheelGame/releases) with the APK; new gameplay video and screenshots at all three ratios. |
 
 ## Architecture
@@ -114,9 +116,9 @@ stateDiagram-v2
 
 | Layer | Contents |
 |---|---|
-| **Bootstrap** | `GameBootstrapper`: the composition root. It validates the config, creates the plain C# objects and hands every dependency in through `Construct`. |
+| **Bootstrap** | `GameBootstrapper`: the composition root. It validates the config, creates the plain C# objects, hands every dependency in through `Construct`, and starts the game once the reward icons have loaded. |
 | **Core** | `EventBus`, `NumberFormatter`, `ReferenceValidator`. |
-| **Data** (ScriptableObjects) | `RewardTypeSO` (icon and `RewardCategorySO`), `WheelSO` (rewards and bomb slots), `ZoneTypeSO` (interval, bomb count, color, wheel tiers), `ZoneConfigSO`. All editable in the Inspector and validated. |
+| **Data** (ScriptableObjects) | `RewardTypeSO` (addressable icon and `RewardCategorySO`), `WheelSO` (rewards and bomb slots), `ZoneTypeSO` (interval, bomb count, color, wheel tiers), `ZoneConfigSO`. All editable in the Inspector and validated. |
 | **Gameplay** (plain C#, except the controller) | `GameStateMachine`, `SpinResolver`, `ZoneRules`, `RunProgress`, `RunInventory`, `GameController`, and the events. |
 | **Economy** | `Wallet`. |
 | **UI** (MonoBehaviours) | Views that show what they are told and report input: `WheelSpinner`, `WheelView`, `ZoneBarView`, `RewardListView`, `WalletView`, `PopupView` → `BombPopup` / `CollectPopup`, `ButtonView` → `SpinButtonView` / `LeaveButtonView` / `RestartButtonView` (Restart and Play Again), `SpinResultPresenter`, `RewardFlyEffect`. |
@@ -149,6 +151,7 @@ These are base amounts; each zone adds 10% (`ZoneConfig > Reward Growth Per Zone
 ## Project structure
 ```
 Assets/_Project/
+├── Addressables/   RewardIcons/ (the 11 reward icons) and RewardIconsAtlas, loaded through Addressables
 ├── Art/            UI sprites (from the demo content) and UIAtlas (Sprite Atlas V2)
 ├── Data/           RewardCategories/ (Currency, Item), Rewards/, Wheels/ (6 wheels), ZoneTypes/ (Normal, Safe, Super), ZoneConfig
 ├── Prefabs/        ui_group_slice, ui_group_reward_row, ui_image_reward_fly_value
@@ -156,14 +159,15 @@ Assets/_Project/
 ├── Scenes/         GameScene
 ├── Scripts/        Vertigo.Runtime assembly
 │   ├── Bootstrap/  GameBootstrapper
+│   ├── Content/    IIconProvider, AddressableIconProvider
 │   ├── Core/       EventBus, NumberFormatter, ReferenceValidator
 │   ├── Data/       RewardCategorySO, RewardTypeSO, Reward, SliceData, WheelSO, WheelTier, ZoneTypeSO, ZoneConfigSO
 │   ├── Economy/    Wallet
 │   ├── Gameplay/   GameController, GameStateMachine, SpinResolver, ZoneRules, RunProgress, RunInventory, Events/
 │   └── UI/         views, popups, buttons, pools
 └── Tests/
-    ├── EditMode/   Vertigo.Tests.EditMode: rules, state machine, event bus, data validation, wallet, result presenter, spin motion, formatter
-    └── PlayMode/   Vertigo.Tests.PlayMode: the game flow through the real GameController
+    ├── EditMode/   Vertigo.Tests.EditMode: rules, state machine, event bus, data validation, wallet, result presenter, spin motion, formatter, icon and sprite assets
+    └── PlayMode/   Vertigo.Tests.PlayMode: the game flow through the real GameController, icon loading through Addressables
 ```
 
 ## UI rules checklist
@@ -178,7 +182,7 @@ Assets/_Project/
 | Button references set from OnValidate | Every button is a `ButtonView`, which sets its `Button` and `CanvasGroup` in `OnValidate` |
 | No OnClick from the editor | Every click is connected in code with `AddListener` (and removed with `RemoveListener`) |
 | Sliced sprites, no stretched images | Buttons and panels use sliced sprites; other images use Preserve Aspect |
-| ScriptableObjects, DOTween, Sprite Atlas | Data assets above; DOTween for the spin, pop-ins, zone slide, flying icons, count-up, shake and glow; `UIAtlas` packs all UI art |
+| ScriptableObjects, DOTween, Sprite Atlas | Data assets above; DOTween for the spin, pop-ins, zone slide, flying icons, count-up, shake and glow; `UIAtlas` packs the UI art and `RewardIconsAtlas` the reward icons (see Addressables) |
 
 ## Rule interpretations
 - **Leaving.** The game follows the case rule: *"Player can choose to leave when wheel is not spinning and when the zone is safe or at the super zone"*. Each zone type asset has an **Allows Leave** flag (on for `SafeZone` and `SuperZone`, off for `NormalZone`). `GameController` hands the current zone type to `GameStateMachine.SetZone` whenever the zone changes, and the `(Idle, Leave)` transition only fires when that flag is on, so a new zone type sets its own rule in data. Covered by `GameStateMachineTests`, `ZoneConfigAssetTests` and the PlayMode `Leave*` tests.

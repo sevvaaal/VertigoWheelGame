@@ -13,5 +13,10 @@ MonoBehaviour:
   m_Name: Smg
   m_EditorClassIdentifier: Assembly-CSharp::RewardTypeSO
   _displayName: SMG
-  _icon: {fileID: -7069822948184546093, guid: f725c783c4bed4594a430fb6b457678f, type: 3}
+  _icon:
+    m_AssetGUID: fbcbd3ef46dd4121b074a28e4511bb5b
+    m_SubObjectName: UI_Icon_Renders_tier3_smg_0
+    m_SubObjectType: UnityEngine.Sprite, UnityEngine.CoreModule, Version=0.0.0.0,
+      Culture=neutral, PublicKeyToken=null
+    m_EditorAssetChanged: 0
   _category: {fileID: 11400000, guid: 9c7761cb4a115480a9b64d768c59f363, type: 2}

@@ -13,5 +13,10 @@ MonoBehaviour:
   m_Name: Grenade
   m_EditorClassIdentifier: Assembly-CSharp::RewardTypeSO
   _displayName: Grenade
-  _icon: {fileID: 7594543442363796413, guid: 72da5284d3ca248349f739e649685dd6, type: 3}
+  _icon:
+    m_AssetGUID: fbcbd3ef46dd4121b074a28e4511bb5b
+    m_SubObjectName: ui_icon_render_cons_grenade_m26_0
+    m_SubObjectType: UnityEngine.Sprite, UnityEngine.CoreModule, Version=0.0.0.0,
+      Culture=neutral, PublicKeyToken=null
+    m_EditorAssetChanged: 0
   _category: {fileID: 11400000, guid: 9c7761cb4a115480a9b64d768c59f363, type: 2}

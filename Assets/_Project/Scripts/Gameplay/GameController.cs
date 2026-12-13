@@ -26,12 +26,6 @@ namespace Vertigo.Gameplay
 
         #region Unity Methods
 
-        private void Start()
-        {
-            PublishZone(false);
-            _stateMachine.PublishCurrent();
-        }
-
         private void OnDestroy()
         {
             StopResultCoroutine();
@@ -68,6 +62,12 @@ namespace Vertigo.Gameplay
             _eventBus.Subscribe<SpinFinishedEvent>(HandleSpinFinished);
             _eventBus.Subscribe<LeaveRequestedEvent>(HandleLeaveRequested);
             _eventBus.Subscribe<RestartRequestedEvent>(HandleRestartRequested);
+        }
+
+        public void StartGame()
+        {
+            PublishZone(false);
+            _stateMachine.PublishCurrent();
         }
 
         #endregion

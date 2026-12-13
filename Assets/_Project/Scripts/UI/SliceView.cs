@@ -31,18 +31,10 @@ namespace Vertigo.UI
 
         #region Public Methods
 
-        public void Setup(SliceData slice, Sprite bombIcon, int amount)
+        public void Setup(SliceData slice, Sprite icon, int amount)
         {
-            if (slice.IsBomb)
-            {
-                _iconImage.sprite = bombIcon;
-                _amountText.text = string.Empty;
-            }
-            else
-            {
-                _iconImage.sprite = slice.Reward.Type.Icon;
-                _amountText.text = NumberFormatter.FormatMultiplier(amount);
-            }
+            _iconImage.sprite = icon;
+            _amountText.text = slice.IsBomb ? string.Empty : NumberFormatter.FormatMultiplier(amount);
         }
 
         #endregion

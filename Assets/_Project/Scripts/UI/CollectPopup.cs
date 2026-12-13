@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
+using Vertigo.Content;
 using Vertigo.Core;
 using Vertigo.Data;
 using Vertigo.Gameplay;
@@ -23,6 +24,7 @@ namespace Vertigo.UI
 
         private readonly List<RewardRowView> _rows = new List<RewardRowView>();
         private RewardRowPool _rowPool;
+        private IIconProvider _iconProvider;
 
         #endregion
 
@@ -33,6 +35,16 @@ namespace Vertigo.UI
             base.OnValidate();
             ReferenceValidator.Require(this, _rowContainer, nameof(_rowContainer));
             ReferenceValidator.Require(this, _rowPrefab, nameof(_rowPrefab));
+        }
+
+        #endregion
+
+        #region Public Methods
+
+        public void Construct(IEventBus eventBus, IIconProvider iconProvider)
+        {
+            _iconProvider = iconProvider;
+            Construct(eventBus);
         }
 
         #endregion
@@ -72,7 +84,7 @@ namespace Vertigo.UI
 
             foreach (KeyValuePair<RewardTypeSO, int> reward in rewardsCollected.Rewards)
             {
-                RewardRowView row = _rowPool.Get(reward.Key.Icon);
+                RewardRowView row = _rowPool.Get(_iconProvider.GetIcon(reward.Key));
                 row.SetAmount(reward.Value);
                 _rows.Add(row);
             }

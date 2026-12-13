@@ -123,7 +123,8 @@ namespace Vertigo.Tests.PlayMode
             _gameController.Construct(_eventBus, _stateMachine, _spinResolver, _wheelSpinner, new InstantResultPresenter(),
                 _runProgress, _runInventory, _wallet);
 
-            // Lets the controller's Start run before the first spin, as it does in the scene.
+            // In the scene the bootstrapper calls this once the reward icons have loaded.
+            _gameController.StartGame();
             yield return null;
         }
 

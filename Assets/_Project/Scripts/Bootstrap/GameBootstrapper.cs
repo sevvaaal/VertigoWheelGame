@@ -1,5 +1,7 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using Vertigo.Content;
 using Vertigo.Core;
 using Vertigo.Data;
 using Vertigo.Economy;
@@ -41,6 +43,12 @@ namespace Vertigo.Bootstrap
 
         #endregion
 
+        #region Fields
+
+        private AddressableIconProvider _iconProvider;
+
+        #endregion
+
         #region Unity Methods
 
         private void OnValidate()
@@ -69,12 +77,11 @@ namespace Vertigo.Bootstrap
             // A broken setup (wrong bomb count, missing wheel, empty zone bar...) must never reach the player: stop before anything starts.
             if (!IsSetupValid())
             {
-                _gameController.gameObject.SetActive(false);
-                _spinButton.gameObject.SetActive(false);
-                _leaveButton.gameObject.SetActive(false);
+                StopGame();
                 return;
             }
 
+            _iconProvider = new AddressableIconProvider();
             EventBus eventBus = new EventBus();
             GameStateMachine stateMachine = new GameStateMachine(eventBus);
             SpinResolver spinResolver = new SpinResolver(new UnityRandomSource());
@@ -84,24 +91,56 @@ namespace Vertigo.Bootstrap
             Wallet wallet = new Wallet(eventBus);
 
             _wheelSpinner.Construct(eventBus);
-            _wheelView.Construct(eventBus);
+            _wheelView.Construct(eventBus, _iconProvider);
             _zoneBar.Construct(eventBus);
             _spinButton.Construct(eventBus);
             _leaveButton.Construct(eventBus);
             _restartButton.Construct(eventBus);
             _playAgainButton.Construct(eventBus);
             _bombPopup.Construct(eventBus);
-            _collectPopup.Construct(eventBus);
-            _rewardList.Construct(eventBus);
-            _walletView.Construct(eventBus);
-            _resultPresenter.Construct(_wheelView, _rewardList, _rewardFly);
+            _collectPopup.Construct(eventBus, _iconProvider);
+            _rewardList.Construct(eventBus, _iconProvider);
+            _walletView.Construct(eventBus, _iconProvider);
+            _resultPresenter.Construct(_wheelView, _rewardList, _rewardFly, _iconProvider);
             _gameController.Construct(eventBus, stateMachine, spinResolver, _wheelSpinner, _resultPresenter,
                 runProgress, runInventory, wallet);
+        }
+
+        // The wheel shows reward icons from its first frame, so the game only starts once all of them are loaded.
+        private IEnumerator Start()
+        {
+            if (_iconProvider == null)
+            {
+                yield break;
+            }
+
+            yield return _iconProvider.LoadCoroutine(_zoneConfig.GetRewardTypes());
+
+            if (_iconProvider.HasFailed)
+            {
+                Debug.LogError($"{name}: game not started, reward icons are missing.", this);
+                StopGame();
+                yield break;
+            }
+
+            _gameController.StartGame();
+        }
+
+        private void OnDestroy()
+        {
+            _iconProvider?.Dispose();
         }
 
         #endregion
 
         #region Private Methods
+
+        private void StopGame()
+        {
+            _gameController.gameObject.SetActive(false);
+            _spinButton.gameObject.SetActive(false);
+            _leaveButton.gameObject.SetActive(false);
+        }
 
         private bool IsSetupValid()
         {

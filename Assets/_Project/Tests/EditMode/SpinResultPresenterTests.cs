@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
+using Vertigo.Content;
 using Vertigo.Data;
 using Vertigo.UI;
 
@@ -45,6 +46,18 @@ namespace Vertigo.Tests.EditMode
             }
         }
 
+        private sealed class FakeIconProvider : IIconProvider
+        {
+            public readonly Sprite Icon = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.zero);
+            public RewardTypeSO RequestedType;
+
+            public Sprite GetIcon(RewardTypeSO rewardType)
+            {
+                RequestedType = rewardType;
+                return Icon;
+            }
+        }
+
         private sealed class FakeRewardFlyEffect : IRewardFlyEffect
         {
             public readonly List<string> Played;
@@ -84,6 +97,7 @@ namespace Vertigo.Tests.EditMode
         private FakeWheelView _wheelView;
         private FakeRewardListView _rewardList;
         private FakeRewardFlyEffect _rewardFly;
+        private FakeIconProvider _iconProvider;
 
         #endregion
 
@@ -97,10 +111,11 @@ namespace Vertigo.Tests.EditMode
             _wheelView = new FakeWheelView();
             _rewardList = new FakeRewardListView { Target = _rowObject.transform };
             _rewardFly = new FakeRewardFlyEffect(_wheelView.Played);
+            _iconProvider = new FakeIconProvider();
 
             _presenterObject = new GameObject("Presenter");
             _presenter = _presenterObject.AddComponent<SpinResultPresenter>();
-            _presenter.Construct(_wheelView, _rewardList, _rewardFly);
+            _presenter.Construct(_wheelView, _rewardList, _rewardFly, _iconProvider);
         }
 
         [TearDown]
@@ -108,6 +123,7 @@ namespace Vertigo.Tests.EditMode
         {
             Object.DestroyImmediate(_presenterObject);
             Object.DestroyImmediate(_rowObject);
+            Object.DestroyImmediate(_iconProvider.Icon);
             _assets.DestroyAll();
         }
 
@@ -123,7 +139,8 @@ namespace Vertigo.Tests.EditMode
             RunToEnd(_presenter.PlayRewardCoroutine(WINNING_SLICE, rewardType));
 
             CollectionAssert.AreEqual(new[] { $"win {WINNING_SLICE}", "fly" }, _wheelView.Played);
-            Assert.AreEqual(rewardType.Icon, _rewardFly.Icon);
+            Assert.AreEqual(rewardType, _iconProvider.RequestedType);
+            Assert.AreEqual(_iconProvider.Icon, _rewardFly.Icon);
             Assert.AreEqual(_wheelView.SlicePosition, _rewardFly.From);
             Assert.AreEqual(_rowObject.transform, _rewardFly.Target);
         }

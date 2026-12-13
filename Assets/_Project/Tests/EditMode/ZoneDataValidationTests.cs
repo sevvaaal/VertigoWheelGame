@@ -82,6 +82,15 @@ namespace Vertigo.Tests.EditMode
         }
 
         [Test]
+        public void Wheel_RewardTypeWithoutIcon_IsInvalid()
+        {
+            RewardTypeSO iconless = _assets.CreateRewardType(_assets.CreateRewardCategory(), false);
+            WheelSO wheel = _assets.CreateWheel(iconless, REWARDS_PER_WHEEL, 0);
+
+            Assert.IsNotEmpty(wheel.GetValidationErrors());
+        }
+
+        [Test]
         public void Wheel_SameBombSlotTwice_IsInvalid()
         {
             WheelSO wheel = _assets.CreateWheel(REWARDS_PER_WHEEL - 1, 0, 0);

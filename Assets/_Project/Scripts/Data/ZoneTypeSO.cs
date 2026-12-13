@@ -32,6 +32,11 @@ namespace Vertigo.Data
 
         #region Properties
 
+        public IReadOnlyList<WheelTier> WheelTiers
+        {
+            get { return _wheelTiers; }
+        }
+
         public string DisplayName
         {
             get { return _displayName; }
