@@ -2,7 +2,7 @@
 
 A wheel of fortune risk game inspired by Critical Strike's card game, made with **Unity 2021.3.45f2 LTS**, C#, DOTween, TextMeshPro and Addressables. Landscape, for Android.
 
-**APK:** [Release v3.0](https://github.com/sevvaaal/VertigoWheelGame/releases/tag/v3.0) · **Video:** [`Media/vertigo_gameplay.mp4`](Media/vertigo_gameplay.mp4) (the v3.0 build on an Android emulator, rendered frame by frame at a steady 60 fps, so no frame is dropped by the recorder; the white circle marks each tap. Leave stays off on a normal zone, a bomb and Restart, then Leave and Collect on safe zone 5, and the wallet keeps the rewards)
+**APK:** [Release v3.0](https://github.com/sevvaaal/VertigoWheelGame/releases/tag/v3.0) · **Video:** [`Media/vertigo_gameplay.mp4`](Media/vertigo_gameplay.mp4) (a v3.0 build on an Android emulator. A script added only for this recording fixes the game clock at 60 fps, saves every frame from inside the game so none is dropped, and plays the taps; the white circle marks each tap. Leave stays off on a normal zone, a bomb and Restart, then Leave and Collect on safe zone 5, and the wallet keeps the rewards)
 
 > **This is the second revision (v3.0).** Every point from both technical reviews is addressed. See [What changed in revision 2](#what-changed-in-revision-2) for the latest review, and [How the review criteria are met](#how-the-review-criteria-are-met) for the first review's tables A to F.
 
@@ -38,7 +38,7 @@ The second review asked for ten changes and a smoother spin. Each row says what 
 | 5 | Currency and item behaviour in reward type data, no ternary in `Wallet` | `RewardCategorySO` assets (`Currency`, `Item`) replace the `RewardKind` enum. The wallet keeps amounts per category, and `WalletView` lists the category set in its Inspector. A reward type without a category stops the game at startup. | `WalletTests`, `ZoneDataValidationTests`, `ZoneConfigAssetTests` |
 | 6 | Use `TrySpend` or remove it | Removed with its tests: nothing in the game spends currency. | |
 | 7 | Popup buttons as `ButtonView` | Restart and Play Again are `RestartButtonView`s: they publish `RestartRequestedEvent` and are on only when `CanRestart`. `BombPopup` and `CollectPopup` no longer touch buttons, and `UIChildFinder` is gone. `ButtonView.Awake` is the only `AddListener` in the game. | `ButtonViewTests` (Restart, Spin and Leave) |
-| 8 | Unity 2021.3.45f2 LTS | The project runs on 2021.3.45f2. Scenes, prefabs, GUIDs and settings carried over. TextMesh Pro's wrapping and kerning settings were moved to the fields 2021 reads, and the scene and prefabs were saved again in 2021 format. | All tests run on 2021.3.45f2 |
+| 8 | Unity 2021.3.45f2 LTS | The project runs on 2021.3.45f2, as this review asked. (The original brief names Unity 6000.3.23f1, which v1.0 and v2.0 used.) Scenes, prefabs, GUIDs and settings carried over. TextMesh Pro's wrapping and kerning settings were moved to the fields 2021 reads, and the scene and prefabs were saved again in 2021 format. | All tests run on 2021.3.45f2 |
 | 9 | Load the icons with Addressables | The reward icons are their own atlas in the `RewardIcons` group, loaded by `AddressableIconProvider` before the game starts (see **Addressables** under [E. Code standards](#e-code-standards)). | `AddressableIconProviderTests`, `RewardIconAssetTests` |
 | 10 | Comments only explain why; no references to the review; no single-letter loop variables | Comments that restated the code or pointed at the review are removed. Loop indices are named after what they count (`sliceIndex`, `rewardIndex`, `tierIndex`, `cellIndex`…). | |
 | | The spin looked jumpy | Three causes. Android ran at 30 fps because no frame rate was set, and the old `OutCubic` spin started at about 2,000°/s, more than a slice per frame. The game now asks for 60 fps, and the spin has a short wind-up, the spin itself on an `AnimationCurve` measured from where the wheel is, and a settle onto the slice. Its peak speed is capped at 650°/s (see **Spin result** under [C. Architecture](#c-architecture)). And the three wheel sprites were cut about 7 px below the middle of the wheel art, so the wheel turned around a point off its centre: it wobbled, the shading in its middle swung round, and the icons sat low in their holes. The sprites are now cut around the centre of their holes. | `SpinMotionTests`, `WheelSpriteTests` |
@@ -49,7 +49,12 @@ Found and fixed along the way:
 - After the splash screen, the views showed for a moment before the icons had loaded (empty slices, a zone bar of zeros). The game screen now stays hidden until the game starts, then fades in.
 - With the move to 2021 the Input System went down to 1.14, which logs a `NullReferenceException` whenever the display size changes (split screen, foldables). The fix is in Input System 1.20, which needs Unity 2022.3. The game only needs taps on UI buttons, so it now uses Unity's built-in input with the `StandaloneInputModule`, and the Input System package is removed.
 - The buttons start off and turn on with the first game state, so nothing can be pressed while the icons load.
-- The move to 2021 also turned **Run In Background** on, so the game kept running when the player switched apps. It is off again, and `AndroidPlayerSettingsTests` checks it.
+- The move to 2021 also turned **Run In Background** on. Android ignores this setting, so the game was not affected there, but it is off again as in v2.0, and `AndroidPlayerSettingsTests` checks it.
+- The wheel's glow turns and breathes all the time, which made Unity re-batch the whole game canvas every frame, even with the wheel still. The glow, the wheel and the win flash now each have their own nested `Canvas`, so moving them only re-batches that small canvas.
+- The panels and buttons sit inside `ui_group_safe_area`, which `SafeAreaFitter` keeps out from under a notch or camera hole, on both landscape sides.
+- The error screen had Raycast Target and Maskable on, and the zone bar's own image was Maskable although its `RectMask2D` only clips what is under it. All off now, and `UIGraphicRulesTests` checks every graphic.
+- A wheel's rewards and bombs must fill exactly the holes of its art (`WheelSO` Hole Count, 8), or the icons would sit between holes (`ZoneDataValidationTests`).
+- The APK asked to be installed on the SD card; Install Location is Automatic now (`AndroidPlayerSettingsTests`).
 
 ## How the review criteria are met
 
@@ -85,7 +90,7 @@ Found and fixed along the way:
 | **Coroutines** | The result sequence is stored in `_resultCoroutine` and stopped with `StopCoroutine` in `OnDestroy`. Restart is only allowed after the sequence has finished (`Busted` or `Collected`), and it resets the run before the state changes, in the same order as Leave. |
 | **Callbacks** | No lambdas anywhere; tween and event callbacks are named methods (e.g. `HandleFlightComplete`). |
 | **Null checks** | Unity objects are checked with `if (obj)`. Every component with Inspector references checks them in `OnValidate` (`ReferenceValidator`), so a missing one is an error in the Console that selects the object when clicked. |
-| **Inspector bounds** | All 32 serialized numbers have `[Min]` or `[Range]`. Setups that would break the game stop it before it starts: the console names the problem, the game screen stays hidden, and an error screen asks the player to restart. This covers a missing Inspector reference or an empty zone bar (`GameBootstrapper`), a zone interval below 1 (`ZoneRules`, tested), and a wrong bomb count or a missing wheel (config validation). Reward icons that fail to load show the same screen. Half-filled lists in the Inspector are reported in the editor and skipped at runtime. Popups and panels set themselves up in `Construct`, so they also work if saved inactive in the scene. |
+| **Inspector bounds** | All 33 serialized numbers have `[Min]` or `[Range]`. Setups that would break the game stop it before it starts: the console names the problem, the game screen stays hidden, and an error screen asks the player to restart. This covers a missing Inspector reference or an empty zone bar (`GameBootstrapper`), a zone interval below 1 (`ZoneRules`, tested), and a wrong bomb count or a missing wheel (config validation). Reward icons that fail to load show the same screen. Half-filled lists in the Inspector are reported in the editor and skipped at runtime. Popups and panels set themselves up in `Construct`, so they also work if saved inactive in the scene. |
 
 ### E. Code standards
 | Criterion | How it is met |
@@ -105,7 +110,7 @@ Found and fixed along the way:
 |---|---|
 | **Branch** | Each revision was made on its own branch (`revision`, then `revision-2`) and merged into `main` through a pull request. |
 | **Repo cleanup** | TextMesh Pro examples, the unused `InputSystem_Actions` template and the test-only `startZone` field are removed. |
-| **Tests** | **113 EditMode + 14 PlayMode tests.** The PlayMode tests run the real `GameController` with the real `ZoneConfig`: spin result, bomb flow, restart, Leave rule (blocked on normal zones, allowed on safe and super zones, checked on every zone up to the first super zone) and wallet. They also click the Spin, Leave and Restart buttons. |
+| **Tests** | **121 EditMode + 15 PlayMode tests.** The PlayMode tests run the real `GameController` with the real `ZoneConfig`: spin result, bomb flow, restart, Leave rule (blocked on normal zones, allowed on safe and super zones, checked on every zone up to the first super zone) and wallet. They also click the Spin, Leave and Restart buttons, and `GameSceneTests` plays the real scene, as `GameBootstrapper` wires it, through a bomb and a collect. |
 | **Release** | New [Release v3.0](https://github.com/sevvaaal/VertigoWheelGame/releases/tag/v3.0) with the APK; new gameplay video and screenshots at all three ratios. |
 
 ## Architecture
@@ -189,20 +194,20 @@ Assets/_Project/
 │   ├── Data/       RewardCategorySO, RewardTypeSO, Reward, SliceData, WheelSO, WheelTier, ZoneTypeSO, ZoneConfigSO
 │   ├── Economy/    Wallet
 │   ├── Gameplay/   GameController, GameStateMachine, SpinResolver, ZoneRules, RunProgress, RunInventory, Events/
-│   └── UI/         views, popups, buttons, pools
+│   └── UI/         views, popups, buttons, pools, safe area
 └── Tests/
-    ├── EditMode/   Vertigo.Tests.EditMode: rules, state machine, event bus, data validation, wallet, game controller, result presenter, spin motion, formatter, icon and sprite assets, wheel sprite centres, Android player settings
-    └── PlayMode/   Vertigo.Tests.PlayMode: the game flow through the real GameController, the buttons, icon loading through Addressables
+    ├── EditMode/   Vertigo.Tests.EditMode: rules, state machine, event bus, data validation, wallet, game controller, result presenter, spin motion, formatter, icon and sprite assets, wheel sprite centres, UI graphic rules, safe area, Android player settings
+    └── PlayMode/   Vertigo.Tests.PlayMode: the game flow through the real GameController, the buttons, icon loading through Addressables, the real scene
 ```
 
 ## UI rules checklist
 | Rule | How it is handled |
 |---|---|
 | Canvas mode Expand | Canvas Scaler: Scale With Screen Size, 1920x1080, Expand. Anchors keep each panel on its edge |
-| 20:9, 16:9, 4:3 | Screenshots above, all from the Android build |
+| 20:9, 16:9, 4:3 | Screenshots above, all from the Android build. The emulator's screen has a camera hole on one side, so the panels sit a little off centre. On phones with a notch or camera hole, `SafeAreaFitter` keeps the panels and buttons inside the safe area (`SafeAreaFitterTests`); popups stay full screen |
 | TextMeshPro | All texts |
 | Naming and `_value` | See table B |
-| No Raycast Target / Maskable on unnecessary images | Raycast only on button graphics and popup blockers; Maskable only inside the zone bar's `RectMask2D` |
+| No Raycast Target / Maskable on unnecessary images | Raycast only on button graphics and popup blockers; Maskable only inside the zone bar's `RectMask2D`. `UIGraphicRulesTests` checks every graphic in the scene and the prefabs |
 | UI animators not on the root | Animations run on dedicated children: the popup panels (not the popup roots), the zone strip, the glow and flash images, the wheel inside `ui_group_wheel` |
 | Button references set from OnValidate | Every button is a `ButtonView`, which sets its `Button` and `CanvasGroup` in `OnValidate` |
 | No OnClick from the editor | Every click is connected in code with `AddListener` (and removed with `RemoveListener`) |
@@ -215,4 +220,4 @@ Assets/_Project/
 
 ## Android build notes
 - IL2CPP, ARM64, landscape only (both landscape sides), resizable window. Version 3.0 (version code 3).
-- Graphics APIs: **OpenGL ES 3 first, Vulkan second.** The Android emulator on macOS showed a blank screen with Vulkan; OpenGL ES 3 works on the emulator and on every phone.
+- Graphics APIs: **OpenGL ES 3 first, Vulkan second.** The Android emulator on macOS showed a blank screen with Vulkan; OpenGL ES 3 works on the emulator, and Vulkan stays as the fallback.

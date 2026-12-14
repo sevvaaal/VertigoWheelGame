@@ -79,6 +79,8 @@ namespace Vertigo.Tests.EditMode
                 slots.GetArrayElementAtIndex(slotIndex).intValue = bombSlots[slotIndex];
             }
 
+            // The art is made up too, so it has a hole for every slice.
+            serialized.FindProperty("_holeCount").intValue = Mathf.Max(1, rewardCount + bombSlots.Length);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return wheel;
         }

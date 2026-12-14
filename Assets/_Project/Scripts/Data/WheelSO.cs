@@ -18,6 +18,10 @@ namespace Vertigo.Data
         [FormerlySerializedAs("bombIcon")]
         [SerializeField] private Sprite _bombIcon;
 
+        [Tooltip("How many holes the base sprite has. The rewards and bombs together must fill exactly these.")]
+        [Min(1)]
+        [SerializeField] private int _holeCount = 8;
+
         [Tooltip("The reward slices, in order around the wheel. Bomb slots are inserted between them.")]
         [SerializeField] private List<Reward> _rewards = new List<Reward>();
 
@@ -93,6 +97,10 @@ namespace Vertigo.Data
             if (sliceCount == 0)
             {
                 errors.Add("the wheel has no slices.");
+            }
+            else if (sliceCount != _holeCount)
+            {
+                errors.Add($"{_rewards.Count} rewards and {_bombSlots.Count} bombs make {sliceCount} slices, but the wheel art has {_holeCount} holes.");
             }
 
             HashSet<int> usedSlots = new HashSet<int>();

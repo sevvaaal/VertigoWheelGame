@@ -23,10 +23,10 @@ namespace Vertigo.UI
         public void Construct(IWheelView wheelView, IRewardListView rewardList, IRewardFlyEffect rewardFly,
             IIconProvider iconProvider)
         {
-            _iconProvider = iconProvider ?? throw new ArgumentNullException(nameof(iconProvider));
-            _wheelView = wheelView ?? throw new ArgumentNullException(nameof(wheelView));
-            _rewardList = rewardList ?? throw new ArgumentNullException(nameof(rewardList));
-            _rewardFly = rewardFly ?? throw new ArgumentNullException(nameof(rewardFly));
+            _iconProvider = Require(iconProvider, nameof(iconProvider));
+            _wheelView = Require(wheelView, nameof(wheelView));
+            _rewardList = Require(rewardList, nameof(rewardList));
+            _rewardFly = Require(rewardFly, nameof(rewardFly));
         }
 
         public IEnumerator PlayRewardCoroutine(int sliceIndex, RewardTypeSO rewardType)
@@ -41,6 +41,21 @@ namespace Vertigo.UI
         public IEnumerator PlayBombCoroutine()
         {
             yield return _wheelView.PlayBombShakeCoroutine();
+        }
+
+        #endregion
+
+        #region Private Methods
+
+        // The views are MonoBehaviours behind interfaces, and C# does not see a destroyed one as null, so Unity is asked too.
+        private static T Require<T>(T dependency, string parameterName) where T : class
+        {
+            if (dependency == null || (dependency is UnityEngine.Object unityObject && !unityObject))
+            {
+                throw new ArgumentNullException(parameterName);
+            }
+
+            return dependency;
         }
 
         #endregion

@@ -51,14 +51,21 @@ namespace Vertigo.Tests.EditMode
             CollectionAssert.Contains(graphicsApis, GraphicsDeviceType.Vulkan);
         }
 
-        // A game in the background should stop its loop and its tweens, not keep using the battery.
-        // Read from the file the build uses: the test runner itself turns the setting on while tests run.
+        // Prefer External asks for the SD card, which is slower and can be taken out. Automatic leaves it to the phone.
         [Test]
-        public void Game_PausesInTheBackground()
+        public void Android_InstallLocationIsAutomatic()
+        {
+            Assert.AreEqual(AndroidPreferredInstallLocation.Auto, PlayerSettings.Android.preferredInstallLocation);
+        }
+
+        // Android ignores this setting, the editor and desktop builds do not. Kept off, as it was before the move to 2021.
+        // Read from the file: the test runner itself turns the setting on while tests run.
+        [Test]
+        public void ProjectSettings_RunInBackgroundIsOff()
         {
             string projectSettings = File.ReadAllText(PROJECT_SETTINGS_PATH);
 
-            StringAssert.Contains("\n  runInBackground: 0\n", projectSettings, "The game keeps running in the background.");
+            StringAssert.Contains("\n  runInBackground: 0\n", projectSettings, "Run In Background is on.");
         }
 
         #endregion
