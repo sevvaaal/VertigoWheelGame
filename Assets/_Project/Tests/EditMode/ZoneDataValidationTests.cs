@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using UnityEditor;
 using Vertigo.Data;
 
 namespace Vertigo.Tests.EditMode
@@ -94,6 +95,18 @@ namespace Vertigo.Tests.EditMode
         public void Wheel_SameBombSlotTwice_IsInvalid()
         {
             WheelSO wheel = _assets.CreateWheel(REWARDS_PER_WHEEL - 1, 0, 0);
+
+            Assert.IsNotEmpty(wheel.GetValidationErrors());
+        }
+
+        // The icons sit in the holes of the wheel art, so a slice more or less would put them between holes.
+        [Test]
+        public void Wheel_SliceCountDifferentFromHoleCount_IsInvalid()
+        {
+            WheelSO wheel = _assets.CreateWheel(REWARDS_PER_WHEEL, 0);
+            SerializedObject serialized = new SerializedObject(wheel);
+            serialized.FindProperty("_holeCount").intValue = REWARDS_PER_WHEEL + 2;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
 
             Assert.IsNotEmpty(wheel.GetValidationErrors());
         }
