@@ -1,5 +1,7 @@
 using UnityEngine;
+using UnityEngine.AddressableAssets;
 using UnityEngine.Serialization;
+using Vertigo.Core;
 
 namespace Vertigo.Data
 {
@@ -11,10 +13,24 @@ namespace Vertigo.Data
         [FormerlySerializedAs("displayName")]
         [SerializeField] private string _displayName;
 
-        [FormerlySerializedAs("icon")]
-        [SerializeField] private Sprite _icon;
+        [Tooltip("A sprite in the addressable reward icons atlas. Loaded by the icon provider before the game starts.")]
+        [SerializeField] private AssetReferenceAtlasedSprite _icon = new AssetReferenceAtlasedSprite(string.Empty);
 
-        [SerializeField] private RewardKind _kind = RewardKind.Item;
+        [SerializeField] private RewardCategorySO _category;
+
+        #endregion
+
+        #region Unity Methods
+
+        private void OnValidate()
+        {
+            ReferenceValidator.Require(this, _category, nameof(_category));
+
+            if (!HasIcon)
+            {
+                Debug.LogError($"{name}: no icon assigned.", this);
+            }
+        }
 
         #endregion
 
@@ -25,14 +41,19 @@ namespace Vertigo.Data
             get { return _displayName; }
         }
 
-        public Sprite Icon
+        public AssetReferenceAtlasedSprite Icon
         {
             get { return _icon; }
         }
 
-        public RewardKind Kind
+        public bool HasIcon
         {
-            get { return _kind; }
+            get { return _icon != null && _icon.RuntimeKeyIsValid(); }
+        }
+
+        public RewardCategorySO Category
+        {
+            get { return _category; }
         }
 
         #endregion

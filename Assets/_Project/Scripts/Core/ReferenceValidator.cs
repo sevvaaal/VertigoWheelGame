@@ -2,8 +2,7 @@ using UnityEngine;
 
 namespace Vertigo.Core
 {
-    // Called from OnValidate, so a missing Inspector reference shows up as an error in the editor
-    // (clicking it selects the object) instead of as a crash in Play mode.
+    // A missing Inspector reference becomes an error in the editor that selects the object, instead of a crash in Play mode.
     public static class ReferenceValidator
     {
         #region Public Methods

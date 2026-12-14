@@ -6,7 +6,6 @@ using Vertigo.Gameplay;
 
 namespace Vertigo.UI
 {
-    // Shared behaviour of every popup: it shows and hides itself from the game state and pops in with DOTween.
     public abstract class PopupView : MonoBehaviour
     {
         #region Serialized Fields

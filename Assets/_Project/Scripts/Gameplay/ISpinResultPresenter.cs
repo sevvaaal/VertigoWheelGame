@@ -3,7 +3,7 @@ using Vertigo.Data;
 
 namespace Vertigo.Gameplay
 {
-    // Plays the effects of a spin result. The flow waits on these, so they are coroutines.
+    // Coroutines, because the game flow waits for each effect to finish.
     public interface ISpinResultPresenter
     {
         IEnumerator PlayRewardCoroutine(int sliceIndex, RewardTypeSO rewardType);

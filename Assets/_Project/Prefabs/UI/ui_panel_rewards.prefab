@@ -33,6 +33,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
+  m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.1}
   m_AnchorMax: {x: 0, y: 0.9}
@@ -115,5 +116,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 48cdc6687e4f54597a8eea78684f71a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RewardListView
-  rowContainer: {fileID: 2276375838862215667}
-  rowPrefab: {fileID: 124366044137184607, guid: 744ee5c1010d8492881430dc24faebed, type: 3}
+  _rowContainer: {fileID: 2276375838862215667}
+  _rowPrefab: {fileID: 124366044137184607, guid: 744ee5c1010d8492881430dc24faebed, type: 3}

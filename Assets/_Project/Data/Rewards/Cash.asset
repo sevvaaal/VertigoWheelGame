@@ -13,5 +13,10 @@ MonoBehaviour:
   m_Name: Cash
   m_EditorClassIdentifier: Assembly-CSharp::RewardTypeSO
   _displayName: Cash
-  _icon: {fileID: 7347395048315886003, guid: df46885398c3d4b25a344a3b90a025fe, type: 3}
-  _kind: 1
+  _icon:
+    m_AssetGUID: fbcbd3ef46dd4121b074a28e4511bb5b
+    m_SubObjectName: UI_icon_cash_0
+    m_SubObjectType: UnityEngine.Sprite, UnityEngine.CoreModule, Version=0.0.0.0,
+      Culture=neutral, PublicKeyToken=null
+    m_EditorAssetChanged: 0
+  _category: {fileID: 11400000, guid: 6f5cc4f068a954687990a903a88acdb9, type: 2}

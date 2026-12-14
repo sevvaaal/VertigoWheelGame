@@ -7,14 +7,12 @@ using Vertigo.Economy;
 
 namespace Vertigo.Gameplay
 {
-    // Runs the game flow and nothing else: reacts to requests, asks the state machine what is allowed,
-    // and moves the run forward. Every dependency is handed in by the GameBootstrapper.
     public class GameController : MonoBehaviour
     {
         #region Fields
 
         private IEventBus _eventBus;
-        private GameStateMachine _stateMachine;
+        private IGameStateMachine _stateMachine;
         private ISpinResolver _spinResolver;
         private IWheelSpinner _wheelSpinner;
         private ISpinResultPresenter _resultPresenter;
@@ -27,12 +25,6 @@ namespace Vertigo.Gameplay
         #endregion
 
         #region Unity Methods
-
-        private void Start()
-        {
-            PublishZone(false);
-            _stateMachine.PublishCurrent();
-        }
 
         private void OnDestroy()
         {
@@ -53,7 +45,7 @@ namespace Vertigo.Gameplay
 
         #region Public Methods
 
-        public void Construct(IEventBus eventBus, GameStateMachine stateMachine, ISpinResolver spinResolver,
+        public void Construct(IEventBus eventBus, IGameStateMachine stateMachine, ISpinResolver spinResolver,
             IWheelSpinner wheelSpinner, ISpinResultPresenter resultPresenter, IRunProgress runProgress,
             IRunInventory runInventory, IWallet wallet)
         {
@@ -70,6 +62,12 @@ namespace Vertigo.Gameplay
             _eventBus.Subscribe<SpinFinishedEvent>(HandleSpinFinished);
             _eventBus.Subscribe<LeaveRequestedEvent>(HandleLeaveRequested);
             _eventBus.Subscribe<RestartRequestedEvent>(HandleRestartRequested);
+        }
+
+        public void StartGame()
+        {
+            PublishZone(false);
+            _stateMachine.PublishCurrent();
         }
 
         #endregion
@@ -119,7 +117,7 @@ namespace Vertigo.Gameplay
                 return;
             }
 
-            // Same order as Leave: the run is reset before the state changes, so the views show a clean run when Spin turns on.
+            // The run is reset before the state changes, so the views show a clean run when Spin turns on.
             _runInventory.Clear();
             _runProgress.Reset();
             PublishZone(false);
@@ -158,6 +156,7 @@ namespace Vertigo.Gameplay
 
         private void PublishZone(bool animate)
         {
+            _stateMachine.SetZone(_runProgress.CurrentZoneType);
             _eventBus.Publish(new ZoneChangedEvent(
                 _runProgress.CurrentWheel,
                 _runProgress.GetSliceAmounts(),

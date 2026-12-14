@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace Vertigo.Data
 {
-    // A kind of zone (normal, safe, super...). Adding a new kind is a new asset in the ZoneConfig list, not a code change.
     [CreateAssetMenu(fileName = "ZoneType", menuName = "Vertigo/Zone Type")]
     public class ZoneTypeSO : ScriptableObject
     {
@@ -21,6 +20,9 @@ namespace Vertigo.Data
         [Min(0)]
         [SerializeField] private int _requiredBombCount;
 
+        [Tooltip("Whether the player may leave with the run's rewards on this zone type while the wheel is still.")]
+        [SerializeField] private bool _allowsLeave;
+
         [SerializeField] private Color _color = Color.white;
 
         [Tooltip("Sorted by From Zone. The last tier whose From Zone has been reached is used.")]
@@ -29,6 +31,11 @@ namespace Vertigo.Data
         #endregion
 
         #region Properties
+
+        public IReadOnlyList<WheelTier> WheelTiers
+        {
+            get { return _wheelTiers; }
+        }
 
         public string DisplayName
         {
@@ -43,6 +50,11 @@ namespace Vertigo.Data
         public int RequiredBombCount
         {
             get { return _requiredBombCount; }
+        }
+
+        public bool AllowsLeave
+        {
+            get { return _allowsLeave; }
         }
 
         public Color Color
@@ -100,18 +112,18 @@ namespace Vertigo.Data
                 errors.Add("the first wheel tier must start at zone 1.");
             }
 
-            for (int i = 0; i < _wheelTiers.Count; i++)
+            for (int tierIndex = 0; tierIndex < _wheelTiers.Count; tierIndex++)
             {
-                WheelTier tier = _wheelTiers[i];
+                WheelTier tier = _wheelTiers[tierIndex];
 
-                if (i > 0 && tier.FromZone <= _wheelTiers[i - 1].FromZone)
+                if (tierIndex > 0 && tier.FromZone <= _wheelTiers[tierIndex - 1].FromZone)
                 {
-                    errors.Add($"wheel tier {i} must start after tier {i - 1}.");
+                    errors.Add($"wheel tier {tierIndex} must start after tier {tierIndex - 1}.");
                 }
 
                 if (!tier.Wheel)
                 {
-                    errors.Add($"wheel tier {i} has no wheel.");
+                    errors.Add($"wheel tier {tierIndex} has no wheel.");
                     continue;
                 }
 

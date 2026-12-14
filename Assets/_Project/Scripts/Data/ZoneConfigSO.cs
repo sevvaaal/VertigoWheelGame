@@ -4,7 +4,6 @@ using UnityEngine.Serialization;
 
 namespace Vertigo.Data
 {
-    // Which zone types exist and in what priority. Editable in the Inspector, no code changes needed.
     [CreateAssetMenu(fileName = "ZoneConfig", menuName = "Vertigo/Zone Config")]
     public class ZoneConfigSO : ScriptableObject
     {
@@ -56,6 +55,20 @@ namespace Vertigo.Data
 
         #region Public Methods
 
+        // Only meaningful once GetValidationErrors is empty: it assumes every tier has a wheel and every reward a type.
+        public HashSet<RewardTypeSO> GetRewardTypes()
+        {
+            HashSet<RewardTypeSO> rewardTypes = new HashSet<RewardTypeSO>();
+            AddRewardTypes(_defaultZoneType, rewardTypes);
+
+            foreach (ZoneTypeSO zoneType in _specialZoneTypes)
+            {
+                AddRewardTypes(zoneType, rewardTypes);
+            }
+
+            return rewardTypes;
+        }
+
         public List<string> GetValidationErrors()
         {
             List<string> errors = new List<string>();
@@ -72,21 +85,39 @@ namespace Vertigo.Data
                 }
             }
 
-            for (int i = 0; i < _specialZoneTypes.Count; i++)
+            for (int typeIndex = 0; typeIndex < _specialZoneTypes.Count; typeIndex++)
             {
-                if (!_specialZoneTypes[i])
+                if (!_specialZoneTypes[typeIndex])
                 {
-                    errors.Add($"special zone type {i} is empty.");
+                    errors.Add($"special zone type {typeIndex} is empty.");
                     continue;
                 }
 
-                foreach (string error in _specialZoneTypes[i].GetValidationErrors())
+                foreach (string error in _specialZoneTypes[typeIndex].GetValidationErrors())
                 {
-                    errors.Add($"{_specialZoneTypes[i].name}: {error}");
+                    errors.Add($"{_specialZoneTypes[typeIndex].name}: {error}");
                 }
             }
 
             return errors;
+        }
+
+        #endregion
+
+        #region Private Methods
+
+        private static void AddRewardTypes(ZoneTypeSO zoneType, HashSet<RewardTypeSO> rewardTypes)
+        {
+            foreach (WheelTier tier in zoneType.WheelTiers)
+            {
+                foreach (SliceData slice in tier.Wheel.Slices)
+                {
+                    if (!slice.IsBomb)
+                    {
+                        rewardTypes.Add(slice.Reward.Type);
+                    }
+                }
+            }
         }
 
         #endregion

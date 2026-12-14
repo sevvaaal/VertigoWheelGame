@@ -5,15 +5,19 @@ using Vertigo.Data;
 
 namespace Vertigo.Economy
 {
-    // Everything the player has taken home, across runs. Currencies and items are kept apart:
-    // currencies are balances that can be spent, items are only owned.
     public sealed class Wallet : IWallet
     {
+        #region Constants
+
+        private static readonly IReadOnlyDictionary<RewardTypeSO, int> NO_AMOUNTS = new Dictionary<RewardTypeSO, int>();
+
+        #endregion
+
         #region Fields
 
         private readonly IEventBus _eventBus;
-        private readonly Dictionary<RewardTypeSO, int> _currencies = new Dictionary<RewardTypeSO, int>();
-        private readonly Dictionary<RewardTypeSO, int> _items = new Dictionary<RewardTypeSO, int>();
+        private readonly Dictionary<RewardCategorySO, Dictionary<RewardTypeSO, int>> _amountsByCategory =
+            new Dictionary<RewardCategorySO, Dictionary<RewardTypeSO, int>>();
 
         #endregion
 
@@ -31,26 +35,27 @@ namespace Vertigo.Economy
 
         #endregion
 
-        #region Properties
-
-        public IReadOnlyDictionary<RewardTypeSO, int> Currencies
-        {
-            get { return _currencies; }
-        }
-
-        public IReadOnlyDictionary<RewardTypeSO, int> Items
-        {
-            get { return _items; }
-        }
-
-        #endregion
-
         #region Public Methods
 
         public int GetAmount(RewardTypeSO type)
         {
-            GetStore(type).TryGetValue(type, out int amount);
+            if (!_amountsByCategory.TryGetValue(GetCategory(type), out Dictionary<RewardTypeSO, int> amounts))
+            {
+                return 0;
+            }
+
+            amounts.TryGetValue(type, out int amount);
             return amount;
+        }
+
+        public IReadOnlyDictionary<RewardTypeSO, int> GetAmounts(RewardCategorySO category)
+        {
+            if (!category)
+            {
+                throw new ArgumentNullException(nameof(category));
+            }
+
+            return _amountsByCategory.TryGetValue(category, out Dictionary<RewardTypeSO, int> amounts) ? amounts : NO_AMOUNTS;
         }
 
         public void Deposit(IReadOnlyDictionary<RewardTypeSO, int> rewards)
@@ -62,44 +67,42 @@ namespace Vertigo.Economy
                     continue;
                 }
 
-                Dictionary<RewardTypeSO, int> store = GetStore(reward.Key);
-                store.TryGetValue(reward.Key, out int current);
-                store[reward.Key] = current + reward.Value;
+                Dictionary<RewardTypeSO, int> amounts = GetOrCreateAmounts(GetCategory(reward.Key));
+                amounts.TryGetValue(reward.Key, out int current);
+                amounts[reward.Key] = current + reward.Value;
 
-                _eventBus.Publish(new WalletChangedEvent(reward.Key, store[reward.Key]));
+                _eventBus.Publish(new WalletChangedEvent(reward.Key, amounts[reward.Key]));
             }
-        }
-
-        public bool TrySpend(RewardTypeSO currency, int amount)
-        {
-            if (!currency || currency.Kind != RewardKind.Currency)
-            {
-                throw new ArgumentException("Only currencies can be spent.", nameof(currency));
-            }
-
-            if (amount <= 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(amount), amount, "The amount to spend must be positive.");
-            }
-
-            _currencies.TryGetValue(currency, out int balance);
-            if (balance < amount)
-            {
-                return false;
-            }
-
-            _currencies[currency] = balance - amount;
-            _eventBus.Publish(new WalletChangedEvent(currency, _currencies[currency]));
-            return true;
         }
 
         #endregion
 
         #region Private Methods
 
-        private Dictionary<RewardTypeSO, int> GetStore(RewardTypeSO type)
+        private static RewardCategorySO GetCategory(RewardTypeSO type)
         {
-            return type.Kind == RewardKind.Currency ? _currencies : _items;
+            if (!type)
+            {
+                throw new ArgumentNullException(nameof(type));
+            }
+
+            if (!type.Category)
+            {
+                throw new ArgumentException($"Reward type {type.name} has no category.", nameof(type));
+            }
+
+            return type.Category;
+        }
+
+        private Dictionary<RewardTypeSO, int> GetOrCreateAmounts(RewardCategorySO category)
+        {
+            if (!_amountsByCategory.TryGetValue(category, out Dictionary<RewardTypeSO, int> amounts))
+            {
+                amounts = new Dictionary<RewardTypeSO, int>();
+                _amountsByCategory[category] = amounts;
+            }
+
+            return amounts;
         }
 
         #endregion

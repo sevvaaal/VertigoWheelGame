@@ -1,16 +1,17 @@
+using System.Collections;
 using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.Serialization;
 using UnityEngine.UI;
+using Vertigo.Content;
 using Vertigo.Core;
 using Vertigo.Data;
 using Vertigo.Gameplay;
 
 namespace Vertigo.UI
 {
-    // Draws the current wheel (art, slices, amounts) and plays its effects. It is told what to show, it does not calculate it.
-    public class WheelView : MonoBehaviour
+    public class WheelView : MonoBehaviour, IWheelView
     {
         #region Constants
 
@@ -79,9 +80,9 @@ namespace Vertigo.UI
 
         #region Fields
 
-        // Slice objects are reused between zones; extra ones are hidden instead of destroyed.
         private readonly List<SliceView> _sliceViews = new List<SliceView>();
         private IEventBus _eventBus;
+        private IIconProvider _iconProvider;
         private Tween _glowTurnTween;
         private Tween _glowBreathTween;
         private Tween _effectTween;
@@ -128,20 +129,19 @@ namespace Vertigo.UI
 
         #region Public Methods
 
-        public void Construct(IEventBus eventBus)
+        public void Construct(IEventBus eventBus, IIconProvider iconProvider)
         {
+            _iconProvider = iconProvider;
             _eventBus = eventBus;
             _eventBus.Subscribe<ZoneChangedEvent>(HandleZoneChanged);
         }
 
-        // Where the winning slice is on screen, so the flying reward icon can start from it.
         public Vector3 GetSlicePosition(int sliceIndex)
         {
             return _sliceViews[sliceIndex].transform.position;
         }
 
-        // A flash at the pointer and a punch on the winning slice. Returns the tween so the caller can wait for it.
-        public Tween PlayWinEffect(int sliceIndex)
+        public IEnumerator PlayWinEffectCoroutine(int sliceIndex)
         {
             _effectTween?.Kill(true);
 
@@ -153,14 +153,14 @@ namespace Vertigo.UI
             effect.Join(_flash.DOFade(0f, _effectDuration));
             effect.Join(_sliceViews[sliceIndex].transform.DOPunchScale(Vector3.one * _slicePunch, _effectDuration));
             _effectTween = effect;
-            return effect;
+            yield return effect.WaitForCompletion();
         }
 
-        public Tween PlayBombShake()
+        public IEnumerator PlayBombShakeCoroutine()
         {
             _effectTween?.Kill(true);
             _effectTween = _sliceContainer.DOShakeAnchorPos(_bombShakeDuration, _bombShakeStrength, _bombShakeVibrato);
-            return _effectTween;
+            yield return _effectTween.WaitForCompletion();
         }
 
         #endregion
@@ -176,16 +176,18 @@ namespace Vertigo.UI
             IReadOnlyList<SliceData> slices = wheel.Slices;
             float anglePerSlice = FULL_TURN_DEGREES / slices.Count;
 
-            for (int i = 0; i < slices.Count; i++)
+            for (int sliceIndex = 0; sliceIndex < slices.Count; sliceIndex++)
             {
-                SliceView sliceView = GetOrCreateSliceView(i);
-                PlaceOnCircle(sliceView.transform, i * anglePerSlice);
-                sliceView.Setup(slices[i], wheel.BombIcon, zoneChanged.SliceAmounts[i]);
+                SliceView sliceView = GetOrCreateSliceView(sliceIndex);
+                PlaceOnCircle(sliceView.transform, sliceIndex * anglePerSlice);
+                SliceData slice = slices[sliceIndex];
+                Sprite icon = slice.IsBomb ? wheel.BombIcon : _iconProvider.GetIcon(slice.Reward.Type);
+                sliceView.Setup(slice, icon, zoneChanged.SliceAmounts[sliceIndex]);
             }
 
-            for (int i = slices.Count; i < _sliceViews.Count; i++)
+            for (int sliceIndex = slices.Count; sliceIndex < _sliceViews.Count; sliceIndex++)
             {
-                _sliceViews[i].gameObject.SetActive(false);
+                _sliceViews[sliceIndex].gameObject.SetActive(false);
             }
         }
 

@@ -15,6 +15,7 @@ MonoBehaviour:
   _displayName: SAFE ZONE
   _interval: 5
   _requiredBombCount: 0
+  _allowsLeave: 1
   _color: {r: 0.24313726, g: 0.8784314, b: 0.47843137, a: 1}
   _wheelTiers:
   - _fromZone: 1

@@ -29,8 +29,8 @@ namespace Vertigo.Tests.EditMode
             _eventBus.Subscribe<RunRewardChangedEvent>(HandleRewardChanged);
             _eventBus.Subscribe<RunRewardsClearedEvent>(HandleRewardsCleared);
             _inventory = new RunInventory(_eventBus);
-            _gold = _assets.CreateRewardType(RewardKind.Currency);
-            _cash = _assets.CreateRewardType(RewardKind.Currency);
+            _gold = _assets.CreateRewardType();
+            _cash = _assets.CreateRewardType();
             _announcedTotal = 0;
             _wasCleared = false;
         }

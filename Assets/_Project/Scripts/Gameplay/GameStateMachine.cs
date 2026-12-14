@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using Vertigo.Core;
+using Vertigo.Data;
 
 namespace Vertigo.Gameplay
 {
-    // The single source of truth for what the player can do right now. Buttons and popups follow its events.
-    public sealed class GameStateMachine
+    public sealed class GameStateMachine : IGameStateMachine
     {
         #region Types
 
@@ -40,6 +40,7 @@ namespace Vertigo.Gameplay
         #region Fields
 
         private readonly IEventBus _eventBus;
+        private bool _zoneAllowsLeave;
 
         #endregion
 
@@ -67,7 +68,6 @@ namespace Vertigo.Gameplay
             get { return CanFire(Trigger.StartSpin); }
         }
 
-        // Leaving is allowed on any zone while nothing is happening (the case's "before spinning" rule).
         public bool CanLeave
         {
             get { return CanFire(Trigger.Leave); }
@@ -82,7 +82,6 @@ namespace Vertigo.Gameplay
 
         #region Public Methods
 
-        // Player input can arrive at any time, so a click in the wrong state is ignored instead of treated as a bug.
         public bool TryStartSpin()
         {
             return TryFire(Trigger.StartSpin);
@@ -98,7 +97,6 @@ namespace Vertigo.Gameplay
             return TryFire(Trigger.Restart);
         }
 
-        // Called by our own flow code, so the wrong state here means a bug and throws.
         public void ShowResult()
         {
             Fire(Trigger.ShowResult);
@@ -114,18 +112,35 @@ namespace Vertigo.Gameplay
             Fire(Trigger.Bust);
         }
 
+        // Publishes nothing: the zone only changes right before a state change, and that event carries the new CanLeave.
+        public void SetZone(ZoneTypeSO zoneType)
+        {
+            if (!zoneType)
+            {
+                throw new ArgumentNullException(nameof(zoneType));
+            }
+
+            _zoneAllowsLeave = zoneType.AllowsLeave;
+        }
+
         // Re-sends the current state, so views can set themselves up at the start of the game.
         public void PublishCurrent()
         {
-            _eventBus.Publish(new GameStateChangedEvent(Current, Current, CanSpin, CanLeave));
+            _eventBus.Publish(new GameStateChangedEvent(Current, Current, CanSpin, CanLeave, CanRestart));
         }
 
         #endregion
 
         #region Private Methods
 
+        // Leave has a guard on top of the table: the current zone type has to allow it.
         private bool CanFire(Trigger trigger)
         {
+            if (trigger == Trigger.Leave && !_zoneAllowsLeave)
+            {
+                return false;
+            }
+
             return TRANSITIONS.ContainsKey((Current, trigger));
         }
 
@@ -149,7 +164,7 @@ namespace Vertigo.Gameplay
 
             GameState previous = Current;
             Current = next;
-            _eventBus.Publish(new GameStateChangedEvent(previous, Current, CanSpin, CanLeave));
+            _eventBus.Publish(new GameStateChangedEvent(previous, Current, CanSpin, CanLeave, CanRestart));
         }
 
         #endregion

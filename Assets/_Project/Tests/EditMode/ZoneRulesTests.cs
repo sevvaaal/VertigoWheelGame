@@ -5,7 +5,6 @@ using Vertigo.Gameplay;
 
 namespace Vertigo.Tests.EditMode
 {
-    // The zone rules from the case, built from zone type data like the real ZoneConfig.
     public class ZoneRulesTests
     {
         #region Constants

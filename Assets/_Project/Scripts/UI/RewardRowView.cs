@@ -7,7 +7,6 @@ using Vertigo.Core;
 
 namespace Vertigo.UI
 {
-    // One row in a rewards list: the reward's icon and its amount, counting up when it changes.
     public class RewardRowView : MonoBehaviour
     {
         #region Serialized Fields
@@ -58,7 +57,6 @@ namespace Vertigo.UI
             _iconImage.sprite = icon;
         }
 
-        // Called when the row goes back to its pool, so its next use starts from zero.
         public void ResetRow()
         {
             _countTween?.Kill();
@@ -68,7 +66,6 @@ namespace Vertigo.UI
             _iconImage.rectTransform.localScale = Vector3.one;
         }
 
-        // Rolls the number up from what is shown now to the new total, and gives the icon a small pop.
         public void SetAmount(int amount)
         {
             _countTween?.Kill();

@@ -3,7 +3,9 @@
     "references": [
         "Unity.TextMeshPro",
         "UnityEngine.UI",
-        "DOTween.Modules"
+        "DOTween.Modules",
+        "Unity.Addressables",
+        "Unity.ResourceManager"
     ],
     "autoReferenced": true
 }

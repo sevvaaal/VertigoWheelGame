@@ -15,6 +15,7 @@ MonoBehaviour:
   _displayName: ZONE
   _interval: 1
   _requiredBombCount: 1
+  _allowsLeave: 0
   _color: {r: 1, g: 1, b: 1, a: 1}
   _wheelTiers:
   - _fromZone: 1

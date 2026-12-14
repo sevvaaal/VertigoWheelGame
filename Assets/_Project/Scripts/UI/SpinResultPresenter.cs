@@ -1,49 +1,46 @@
+using System;
 using System.Collections;
-using DG.Tweening;
 using UnityEngine;
-using Vertigo.Core;
+using Vertigo.Content;
 using Vertigo.Data;
 using Vertigo.Gameplay;
 
 namespace Vertigo.UI
 {
-    // Plays what a spin result looks like, so the GameController only decides what happens and waits for it.
     public class SpinResultPresenter : MonoBehaviour, ISpinResultPresenter
     {
-        #region Serialized Fields
+        #region Fields
 
-        [SerializeField] private WheelView _wheelView;
-        [SerializeField] private RewardListView _rewardList;
-        [SerializeField] private RewardFlyEffect _rewardFly;
-
-        #endregion
-
-        #region Unity Methods
-
-        private void OnValidate()
-        {
-            ReferenceValidator.Require(this, _wheelView, nameof(_wheelView));
-            ReferenceValidator.Require(this, _rewardList, nameof(_rewardList));
-            ReferenceValidator.Require(this, _rewardFly, nameof(_rewardFly));
-        }
+        private IWheelView _wheelView;
+        private IRewardListView _rewardList;
+        private IRewardFlyEffect _rewardFly;
+        private IIconProvider _iconProvider;
 
         #endregion
 
         #region Public Methods
 
-        // The winning slice flashes, then its icon flies into its row in the rewards panel.
+        public void Construct(IWheelView wheelView, IRewardListView rewardList, IRewardFlyEffect rewardFly,
+            IIconProvider iconProvider)
+        {
+            _iconProvider = iconProvider ?? throw new ArgumentNullException(nameof(iconProvider));
+            _wheelView = wheelView ?? throw new ArgumentNullException(nameof(wheelView));
+            _rewardList = rewardList ?? throw new ArgumentNullException(nameof(rewardList));
+            _rewardFly = rewardFly ?? throw new ArgumentNullException(nameof(rewardFly));
+        }
+
         public IEnumerator PlayRewardCoroutine(int sliceIndex, RewardTypeSO rewardType)
         {
             Vector3 iconStart = _wheelView.GetSlicePosition(sliceIndex);
-            yield return _wheelView.PlayWinEffect(sliceIndex).WaitForCompletion();
+            yield return _wheelView.PlayWinEffectCoroutine(sliceIndex);
 
             Transform flyTarget = _rewardList.GetFlyTarget(rewardType);
-            yield return _rewardFly.Fly(rewardType.Icon, iconStart, flyTarget).WaitForCompletion();
+            yield return _rewardFly.FlyCoroutine(_iconProvider.GetIcon(rewardType), iconStart, flyTarget);
         }
 
         public IEnumerator PlayBombCoroutine()
         {
-            yield return _wheelView.PlayBombShake().WaitForCompletion();
+            yield return _wheelView.PlayBombShakeCoroutine();
         }
 
         #endregion

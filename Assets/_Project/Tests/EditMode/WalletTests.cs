@@ -14,6 +14,8 @@ namespace Vertigo.Tests.EditMode
         private TestAssets _assets;
         private EventBus _eventBus;
         private Wallet _wallet;
+        private RewardCategorySO _currency;
+        private RewardCategorySO _item;
         private RewardTypeSO _cash;
         private RewardTypeSO _gold;
         private RewardTypeSO _rifle;
@@ -30,9 +32,11 @@ namespace Vertigo.Tests.EditMode
             _eventBus = new EventBus();
             _eventBus.Subscribe<WalletChangedEvent>(HandleWalletChanged);
             _wallet = new Wallet(_eventBus);
-            _cash = _assets.CreateRewardType(RewardKind.Currency);
-            _gold = _assets.CreateRewardType(RewardKind.Currency);
-            _rifle = _assets.CreateRewardType(RewardKind.Item);
+            _currency = _assets.CreateRewardCategory();
+            _item = _assets.CreateRewardCategory();
+            _cash = _assets.CreateRewardType(_currency);
+            _gold = _assets.CreateRewardType(_currency);
+            _rifle = _assets.CreateRewardType(_item);
         }
 
         [TearDown]
@@ -47,14 +51,12 @@ namespace Vertigo.Tests.EditMode
         #region Tests
 
         [Test]
-        public void Deposit_KeepsCurrenciesAndItemsApart()
+        public void Deposit_KeepsEachCategoryApart()
         {
             _wallet.Deposit(Run((_cash, 300), (_rifle, 1)));
 
-            Assert.AreEqual(300, _wallet.Currencies[_cash]);
-            Assert.AreEqual(1, _wallet.Items[_rifle]);
-            Assert.IsFalse(_wallet.Currencies.ContainsKey(_rifle));
-            Assert.IsFalse(_wallet.Items.ContainsKey(_cash));
+            CollectionAssert.AreEquivalent(Run((_cash, 300)), _wallet.GetAmounts(_currency));
+            CollectionAssert.AreEquivalent(Run((_rifle, 1)), _wallet.GetAmounts(_item));
         }
 
         [Test]
@@ -86,27 +88,16 @@ namespace Vertigo.Tests.EditMode
         }
 
         [Test]
-        public void TrySpend_EnoughBalance_Subtracts()
+        public void NewWallet_HoldsNothing()
         {
-            _wallet.Deposit(Run((_cash, 300)));
-
-            Assert.IsTrue(_wallet.TrySpend(_cash, 100));
-            Assert.AreEqual(200, _wallet.GetAmount(_cash));
+            Assert.AreEqual(0, _wallet.GetAmount(_cash));
+            CollectionAssert.IsEmpty(_wallet.GetAmounts(_currency));
         }
 
         [Test]
-        public void TrySpend_NotEnoughBalance_KeepsBalance()
+        public void Deposit_RewardTypeWithoutCategory_Throws()
         {
-            _wallet.Deposit(Run((_cash, 50)));
-
-            Assert.IsFalse(_wallet.TrySpend(_cash, 100));
-            Assert.AreEqual(50, _wallet.GetAmount(_cash));
-        }
-
-        [Test]
-        public void TrySpend_Item_Throws()
-        {
-            Assert.Throws<ArgumentException>(SpendRifle);
+            Assert.Throws<ArgumentException>(DepositUncategorizedReward);
         }
 
         #endregion
@@ -129,9 +120,9 @@ namespace Vertigo.Tests.EditMode
             _lastChange = walletChanged;
         }
 
-        private void SpendRifle()
+        private void DepositUncategorizedReward()
         {
-            _wallet.TrySpend(_rifle, 1);
+            _wallet.Deposit(Run((_assets.CreateRewardType(null), 1)));
         }
 
         #endregion

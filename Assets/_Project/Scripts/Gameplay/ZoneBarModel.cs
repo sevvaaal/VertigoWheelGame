@@ -3,7 +3,6 @@ using Vertigo.Data;
 
 namespace Vertigo.Gameplay
 {
-    // Everything the zone bar draws, already worked out, so the view does no rule lookups of its own.
     public sealed class ZoneBarModel
     {
         #region Types
@@ -46,7 +45,6 @@ namespace Vertigo.Gameplay
 
         public IReadOnlyList<Cell> Cells { get; }
 
-        // The next zone of every special type, e.g. Super -> 30, Safe -> 10.
         public IReadOnlyDictionary<ZoneTypeSO, int> NextZones { get; }
 
         #endregion

@@ -1,6 +1,7 @@
 using System;
 using NUnit.Framework;
 using Vertigo.Core;
+using Vertigo.Data;
 using Vertigo.Gameplay;
 
 namespace Vertigo.Tests.EditMode
@@ -13,6 +14,9 @@ namespace Vertigo.Tests.EditMode
         private GameStateMachine _stateMachine;
         private GameStateChangedEvent _lastEvent;
         private int _eventCount;
+        private TestAssets _assets;
+        private ZoneTypeSO _zoneThatBlocksLeave;
+        private ZoneTypeSO _zoneThatAllowsLeave;
 
         #endregion
 
@@ -25,12 +29,17 @@ namespace Vertigo.Tests.EditMode
             _eventBus.Subscribe<GameStateChangedEvent>(HandleStateChanged);
             _stateMachine = new GameStateMachine(_eventBus);
             _eventCount = 0;
+
+            _assets = new TestAssets();
+            _zoneThatBlocksLeave = _assets.CreateZoneType(false);
+            _zoneThatAllowsLeave = _assets.CreateZoneType(true);
         }
 
         [TearDown]
-        public void UnsubscribeFromBus()
+        public void CleanUp()
         {
             _eventBus.Unsubscribe<GameStateChangedEvent>(HandleStateChanged);
+            _assets.DestroyAll();
         }
 
         #endregion
@@ -38,16 +47,38 @@ namespace Vertigo.Tests.EditMode
         #region Tests
 
         [Test]
-        public void StartsIdle_CanSpinAndLeave()
+        public void StartsIdle_CanSpin_LeaveClosedUntilAZoneIsSet()
         {
             Assert.AreEqual(GameState.Idle, _stateMachine.Current);
             Assert.IsTrue(_stateMachine.CanSpin);
-            Assert.IsTrue(_stateMachine.CanLeave);
+            Assert.IsFalse(_stateMachine.CanLeave);
         }
 
         [Test]
-        public void WhileSpinning_CannotSpinOrLeave()
+        public void Idle_OnZoneThatBlocksLeave_CannotLeave()
         {
+            _stateMachine.SetZone(_zoneThatBlocksLeave);
+
+            Assert.IsFalse(_stateMachine.CanLeave);
+            Assert.IsFalse(_stateMachine.TryLeave());
+            Assert.AreEqual(GameState.Idle, _stateMachine.Current);
+            Assert.AreEqual(0, _eventCount);
+        }
+
+        [Test]
+        public void Idle_OnZoneThatAllowsLeave_CanLeave()
+        {
+            _stateMachine.SetZone(_zoneThatAllowsLeave);
+
+            Assert.IsTrue(_stateMachine.CanLeave);
+            Assert.IsTrue(_stateMachine.TryLeave());
+            Assert.AreEqual(GameState.Collected, _stateMachine.Current);
+        }
+
+        [Test]
+        public void WhileSpinning_CannotSpinOrLeave_EvenOnZoneThatAllowsLeave()
+        {
+            _stateMachine.SetZone(_zoneThatAllowsLeave);
             _stateMachine.TryStartSpin();
 
             Assert.IsFalse(_stateMachine.CanSpin);
@@ -56,8 +87,9 @@ namespace Vertigo.Tests.EditMode
         }
 
         [Test]
-        public void WhileShowingResult_CannotSpinOrLeave()
+        public void WhileShowingResult_CannotSpinOrLeave_EvenOnZoneThatAllowsLeave()
         {
+            _stateMachine.SetZone(_zoneThatAllowsLeave);
             _stateMachine.TryStartSpin();
             _stateMachine.ShowResult();
 
@@ -68,6 +100,7 @@ namespace Vertigo.Tests.EditMode
         [Test]
         public void RewardFlow_ReturnsToIdle()
         {
+            _stateMachine.SetZone(_zoneThatAllowsLeave);
             _stateMachine.TryStartSpin();
             _stateMachine.ShowResult();
             _stateMachine.FinishResult();
@@ -78,8 +111,38 @@ namespace Vertigo.Tests.EditMode
         }
 
         [Test]
+        public void RewardFlow_IntoZoneThatBlocksLeave_PublishesLeaveClosed()
+        {
+            _stateMachine.SetZone(_zoneThatAllowsLeave);
+            _stateMachine.TryStartSpin();
+            _stateMachine.ShowResult();
+
+            _stateMachine.SetZone(_zoneThatBlocksLeave);
+            _stateMachine.FinishResult();
+
+            Assert.AreEqual(GameState.Idle, _lastEvent.Current);
+            Assert.IsTrue(_lastEvent.CanSpin);
+            Assert.IsFalse(_lastEvent.CanLeave);
+        }
+
+        [Test]
+        public void RewardFlow_IntoZoneThatAllowsLeave_PublishesLeaveOpen()
+        {
+            _stateMachine.SetZone(_zoneThatBlocksLeave);
+            _stateMachine.TryStartSpin();
+            _stateMachine.ShowResult();
+
+            _stateMachine.SetZone(_zoneThatAllowsLeave);
+            _stateMachine.FinishResult();
+
+            Assert.AreEqual(GameState.Idle, _lastEvent.Current);
+            Assert.IsTrue(_lastEvent.CanLeave);
+        }
+
+        [Test]
         public void BombFlow_BlocksSpinAndLeaveUntilRestart()
         {
+            _stateMachine.SetZone(_zoneThatAllowsLeave);
             _stateMachine.TryStartSpin();
             _stateMachine.ShowResult();
             _stateMachine.Bust();
@@ -97,6 +160,7 @@ namespace Vertigo.Tests.EditMode
         [Test]
         public void AfterLeave_SpinIsBlockedUntilRestart()
         {
+            _stateMachine.SetZone(_zoneThatAllowsLeave);
             Assert.IsTrue(_stateMachine.TryLeave());
 
             Assert.AreEqual(GameState.Collected, _stateMachine.Current);
@@ -142,8 +206,15 @@ namespace Vertigo.Tests.EditMode
         }
 
         [Test]
+        public void SetZone_Null_Throws()
+        {
+            Assert.Throws<ArgumentNullException>(SetNullZone);
+        }
+
+        [Test]
         public void StateChange_PublishesPreviousAndCurrent()
         {
+            _stateMachine.SetZone(_zoneThatAllowsLeave);
             _stateMachine.TryStartSpin();
 
             Assert.AreEqual(1, _eventCount);
@@ -151,6 +222,33 @@ namespace Vertigo.Tests.EditMode
             Assert.AreEqual(GameState.Spinning, _lastEvent.Current);
             Assert.IsFalse(_lastEvent.CanSpin);
             Assert.IsFalse(_lastEvent.CanLeave);
+            Assert.IsFalse(_lastEvent.CanRestart);
+        }
+
+        [Test]
+        public void Bust_PublishesRestartOpen()
+        {
+            _stateMachine.TryStartSpin();
+            _stateMachine.ShowResult();
+            _stateMachine.Bust();
+
+            Assert.AreEqual(GameState.Busted, _lastEvent.Current);
+            Assert.IsTrue(_lastEvent.CanRestart);
+            Assert.IsFalse(_lastEvent.CanSpin);
+        }
+
+        [Test]
+        public void Restart_PublishesRestartClosedAndSpinOpen()
+        {
+            _stateMachine.SetZone(_zoneThatAllowsLeave);
+            _stateMachine.TryLeave();
+            Assert.IsTrue(_lastEvent.CanRestart);
+
+            _stateMachine.TryRestart();
+
+            Assert.AreEqual(GameState.Idle, _lastEvent.Current);
+            Assert.IsFalse(_lastEvent.CanRestart);
+            Assert.IsTrue(_lastEvent.CanSpin);
         }
 
         #endregion
@@ -166,6 +264,11 @@ namespace Vertigo.Tests.EditMode
         private void BustWhileIdle()
         {
             _stateMachine.Bust();
+        }
+
+        private void SetNullZone()
+        {
+            _stateMachine.SetZone(null);
         }
 
         #endregion

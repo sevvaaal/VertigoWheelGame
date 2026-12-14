@@ -4,7 +4,6 @@ using Vertigo.Data;
 
 namespace Vertigo.Gameplay
 {
-    // A new zone is on screen: which wheel, what each slice shows, and the zone bar's contents.
     public readonly struct ZoneChangedEvent : IGameEvent
     {
         #region Constructor

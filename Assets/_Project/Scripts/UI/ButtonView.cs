@@ -6,7 +6,6 @@ using Vertigo.Gameplay;
 
 namespace Vertigo.UI
 {
-    // Shared behaviour of the game's buttons. Each child only says what it publishes and when it is available.
     [RequireComponent(typeof(Button), typeof(CanvasGroup))]
     public abstract class ButtonView : MonoBehaviour
     {
@@ -65,6 +64,9 @@ namespace Vertigo.UI
         {
             _eventBus = eventBus;
             _eventBus.Subscribe<GameStateChangedEvent>(HandleStateChanged);
+
+            // Off until the first state arrives, which only happens once the game has started.
+            SetAvailable(false);
         }
 
         #endregion
@@ -86,7 +88,11 @@ namespace Vertigo.UI
 
         private void HandleStateChanged(GameStateChangedEvent stateChanged)
         {
-            bool isAvailable = IsAvailable(stateChanged);
+            SetAvailable(IsAvailable(stateChanged));
+        }
+
+        private void SetAvailable(bool isAvailable)
+        {
             _button.interactable = isAvailable;
             _canvasGroup.alpha = isAvailable ? 1f : _unavailableAlpha;
         }

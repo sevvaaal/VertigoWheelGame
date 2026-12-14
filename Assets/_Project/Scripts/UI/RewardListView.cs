@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
+using Vertigo.Content;
 using Vertigo.Core;
 using Vertigo.Data;
 using Vertigo.Gameplay;
 
 namespace Vertigo.UI
 {
-    // The rewards won in this run, one row per reward type. It follows the run inventory over the event bus.
-    public class RewardListView : MonoBehaviour
+    public class RewardListView : MonoBehaviour, IRewardListView
     {
         #region Serialized Fields
 
@@ -25,6 +25,7 @@ namespace Vertigo.UI
         private readonly Dictionary<RewardTypeSO, RewardRowView> _rows = new Dictionary<RewardTypeSO, RewardRowView>();
         private RewardRowPool _rowPool;
         private IEventBus _eventBus;
+        private IIconProvider _iconProvider;
 
         #endregion
 
@@ -51,8 +52,9 @@ namespace Vertigo.UI
 
         #region Public Methods
 
-        public void Construct(IEventBus eventBus)
+        public void Construct(IEventBus eventBus, IIconProvider iconProvider)
         {
+            _iconProvider = iconProvider;
             // Created here rather than in Awake, so the pool exists before the first event even if the panel starts inactive.
             _rowPool = new RewardRowPool(_rowPrefab, _rowContainer);
             _eventBus = eventBus;
@@ -60,7 +62,6 @@ namespace Vertigo.UI
             _eventBus.Subscribe<RunRewardsClearedEvent>(HandleRunRewardsCleared);
         }
 
-        // Where a won reward's icon flies to: its own row, or the panel if this type has no row yet.
         public Transform GetFlyTarget(RewardTypeSO type)
         {
             return _rows.TryGetValue(type, out RewardRowView row) ? row.transform : _rowContainer;
@@ -74,7 +75,7 @@ namespace Vertigo.UI
         {
             if (!_rows.TryGetValue(rewardChanged.Type, out RewardRowView row))
             {
-                row = _rowPool.Get(rewardChanged.Type.Icon);
+                row = _rowPool.Get(_iconProvider.GetIcon(rewardChanged.Type));
                 _rows[rewardChanged.Type] = row;
             }
 

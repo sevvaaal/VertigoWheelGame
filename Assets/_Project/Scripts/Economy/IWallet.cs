@@ -5,14 +5,10 @@ namespace Vertigo.Economy
 {
     public interface IWallet
     {
-        IReadOnlyDictionary<RewardTypeSO, int> Currencies { get; }
-
-        IReadOnlyDictionary<RewardTypeSO, int> Items { get; }
-
         int GetAmount(RewardTypeSO type);
 
-        void Deposit(IReadOnlyDictionary<RewardTypeSO, int> rewards);
+        IReadOnlyDictionary<RewardTypeSO, int> GetAmounts(RewardCategorySO category);
 
-        bool TrySpend(RewardTypeSO currency, int amount);
+        void Deposit(IReadOnlyDictionary<RewardTypeSO, int> rewards);
     }
 }

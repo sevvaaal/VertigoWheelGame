@@ -1,15 +1,18 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Vertigo.Content;
 using Vertigo.Core;
 using Vertigo.Data;
 using Vertigo.Economy;
 
 namespace Vertigo.UI
 {
-    // The currencies the player has taken home, one row per currency. Items stay in the wallet but are not listed here.
     public class WalletView : MonoBehaviour
     {
         #region Serialized Fields
+
+        [Tooltip("Only reward types of this category are listed; the wallet still keeps every other category.")]
+        [SerializeField] private RewardCategorySO _shownCategory;
 
         [SerializeField] private Transform _rowContainer;
         [SerializeField] private RewardRowView _rowPrefab;
@@ -21,6 +24,7 @@ namespace Vertigo.UI
         private readonly Dictionary<RewardTypeSO, RewardRowView> _rows = new Dictionary<RewardTypeSO, RewardRowView>();
         private RewardRowPool _rowPool;
         private IEventBus _eventBus;
+        private IIconProvider _iconProvider;
 
         #endregion
 
@@ -28,6 +32,7 @@ namespace Vertigo.UI
 
         private void OnValidate()
         {
+            ReferenceValidator.Require(this, _shownCategory, nameof(_shownCategory));
             ReferenceValidator.Require(this, _rowContainer, nameof(_rowContainer));
             ReferenceValidator.Require(this, _rowPrefab, nameof(_rowPrefab));
         }
@@ -44,8 +49,9 @@ namespace Vertigo.UI
 
         #region Public Methods
 
-        public void Construct(IEventBus eventBus)
+        public void Construct(IEventBus eventBus, IIconProvider iconProvider)
         {
+            _iconProvider = iconProvider;
             // Created here rather than in Awake, so the pool exists before the first event even if the panel starts inactive.
             _rowPool = new RewardRowPool(_rowPrefab, _rowContainer);
             _eventBus = eventBus;
@@ -58,14 +64,14 @@ namespace Vertigo.UI
 
         private void HandleWalletChanged(WalletChangedEvent walletChanged)
         {
-            if (walletChanged.Type.Kind != RewardKind.Currency)
+            if (walletChanged.Type.Category != _shownCategory)
             {
                 return;
             }
 
             if (!_rows.TryGetValue(walletChanged.Type, out RewardRowView row))
             {
-                row = _rowPool.Get(walletChanged.Type.Icon);
+                row = _rowPool.Get(_iconProvider.GetIcon(walletChanged.Type));
                 _rows[walletChanged.Type] = row;
             }
 

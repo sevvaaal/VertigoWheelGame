@@ -4,8 +4,6 @@ using Vertigo.Data;
 
 namespace Vertigo.Gameplay
 {
-    // Where the player is in the run, and everything that follows from it: the wheel, the scaled rewards,
-    // and the numbers the views show. Plain C#, so it is tested without a scene.
     public sealed class RunProgress : IRunProgress
     {
         #region Constants
@@ -101,9 +99,9 @@ namespace Vertigo.Gameplay
             int centerIndex = _visibleZoneCount / 2;
             List<ZoneBarModel.Cell> cells = new List<ZoneBarModel.Cell>(_visibleZoneCount);
 
-            for (int i = 0; i < _visibleZoneCount; i++)
+            for (int cellIndex = 0; cellIndex < _visibleZoneCount; cellIndex++)
             {
-                int zone = CurrentZone + (i - centerIndex);
+                int zone = CurrentZone + (cellIndex - centerIndex);
                 ZoneTypeSO zoneType = zone >= FIRST_ZONE ? _zoneRules.GetZoneType(zone) : null;
                 cells.Add(new ZoneBarModel.Cell(zone, zoneType, zone < CurrentZone));
             }
