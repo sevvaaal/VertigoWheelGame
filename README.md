@@ -2,7 +2,7 @@
 
 A wheel of fortune risk game inspired by Critical Strike's card game, made with **Unity 2021.3.45f2 LTS**, C#, DOTween, TextMeshPro and Addressables. Landscape, for Android.
 
-**APK:** [Release v3.0](https://github.com/sevvaaal/VertigoWheelGame/releases/tag/v3.0) · **Video:** [`Media/vertigo_gameplay.mp4`](Media/vertigo_gameplay.mp4) (recorded from the Android build)
+**APK:** [Release v3.0](https://github.com/sevvaaal/VertigoWheelGame/releases/tag/v3.0) · **Video:** [`Media/vertigo_gameplay.mp4`](Media/vertigo_gameplay.mp4) (the v3.0 build on an Android emulator, rendered frame by frame at a steady 60 fps, so no frame is dropped by the recorder; the white circle marks each tap. Leave stays off on a normal zone, a bomb and Restart, then Leave and Collect on safe zone 5, and the wallet keeps the rewards)
 
 > **This is the second revision (v3.0).** Every point from both technical reviews is addressed. See [What changed in revision 2](#what-changed-in-revision-2) for the latest review, and [How the review criteria are met](#how-the-review-criteria-are-met) for the first review's tables A to F.
 
