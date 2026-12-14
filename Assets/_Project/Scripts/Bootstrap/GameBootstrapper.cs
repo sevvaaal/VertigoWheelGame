@@ -47,6 +47,9 @@ namespace Vertigo.Bootstrap
         [SerializeField] private CanvasGroup _gameScreen;
         [SerializeField, Min(0f)] private float _revealDuration = 0.25f;
 
+        [Tooltip("Shown instead of the game when it cannot start. Outside the game screen, which stays hidden.")]
+        [SerializeField] private GameObject _errorScreen;
+
         #endregion
 
         #region Fields
@@ -60,32 +63,20 @@ namespace Vertigo.Bootstrap
 
         private void OnValidate()
         {
-            ReferenceValidator.Require(this, _zoneConfig, nameof(_zoneConfig));
-            ReferenceValidator.Require(this, _gameController, nameof(_gameController));
-            ReferenceValidator.Require(this, _wheelSpinner, nameof(_wheelSpinner));
-            ReferenceValidator.Require(this, _wheelView, nameof(_wheelView));
-            ReferenceValidator.Require(this, _zoneBar, nameof(_zoneBar));
-            ReferenceValidator.Require(this, _resultPresenter, nameof(_resultPresenter));
-            ReferenceValidator.Require(this, _rewardFly, nameof(_rewardFly));
-            ReferenceValidator.Require(this, _spinButton, nameof(_spinButton));
-            ReferenceValidator.Require(this, _leaveButton, nameof(_leaveButton));
-            ReferenceValidator.Require(this, _bombPopup, nameof(_bombPopup));
-            ReferenceValidator.Require(this, _restartButton, nameof(_restartButton));
-            ReferenceValidator.Require(this, _collectPopup, nameof(_collectPopup));
-            ReferenceValidator.Require(this, _playAgainButton, nameof(_playAgainButton));
-            ReferenceValidator.Require(this, _rewardList, nameof(_rewardList));
-            ReferenceValidator.Require(this, _walletView, nameof(_walletView));
-            ReferenceValidator.Require(this, _gameScreen, nameof(_gameScreen));
+            foreach ((Object reference, string fieldName) in GetRequiredReferences())
+            {
+                ReferenceValidator.Require(this, reference, fieldName);
+            }
         }
 
         private void Awake()
         {
             Application.targetFrameRate = TARGET_FRAME_RATE;
 
-            // A broken setup (wrong bomb count, missing wheel, empty zone bar...) must never reach the player: stop before anything starts.
+            // A broken setup (missing reference, wrong bomb count, missing wheel, empty zone bar...) must never reach the player.
             if (!IsSetupValid())
             {
-                StopGame();
+                ShowErrorScreen();
                 return;
             }
 
@@ -128,8 +119,7 @@ namespace Vertigo.Bootstrap
             if (_iconProvider.HasFailed)
             {
                 Debug.LogError($"{name}: game not started, reward icons are missing.", this);
-                StopGame();
-                SetScreenVisible(true);
+                ShowErrorScreen();
                 yield break;
             }
 
@@ -147,11 +137,18 @@ namespace Vertigo.Bootstrap
 
         #region Private Methods
 
-        private void StopGame()
+        // The game screen stays hidden and takes no input, so nothing of a game that never started can be seen or pressed.
+        private void ShowErrorScreen()
         {
-            _gameController.gameObject.SetActive(false);
-            _spinButton.gameObject.SetActive(false);
-            _leaveButton.gameObject.SetActive(false);
+            if (_gameScreen)
+            {
+                SetScreenVisible(false);
+            }
+
+            if (_errorScreen)
+            {
+                _errorScreen.SetActive(true);
+            }
         }
 
         private void SetScreenVisible(bool isVisible)
@@ -168,23 +165,50 @@ namespace Vertigo.Bootstrap
             _revealTween = _gameScreen.DOFade(1f, _revealDuration);
         }
 
+        private (Object reference, string fieldName)[] GetRequiredReferences()
+        {
+            return new (Object, string)[]
+            {
+                (_zoneConfig, nameof(_zoneConfig)),
+                (_gameController, nameof(_gameController)),
+                (_wheelSpinner, nameof(_wheelSpinner)),
+                (_wheelView, nameof(_wheelView)),
+                (_zoneBar, nameof(_zoneBar)),
+                (_resultPresenter, nameof(_resultPresenter)),
+                (_rewardFly, nameof(_rewardFly)),
+                (_spinButton, nameof(_spinButton)),
+                (_leaveButton, nameof(_leaveButton)),
+                (_bombPopup, nameof(_bombPopup)),
+                (_restartButton, nameof(_restartButton)),
+                (_collectPopup, nameof(_collectPopup)),
+                (_playAgainButton, nameof(_playAgainButton)),
+                (_rewardList, nameof(_rewardList)),
+                (_walletView, nameof(_walletView)),
+                (_gameScreen, nameof(_gameScreen)),
+                (_errorScreen, nameof(_errorScreen)),
+            };
+        }
+
         private bool IsSetupValid()
         {
-            if (!_gameScreen)
+            bool referencesAssigned = true;
+            foreach ((Object reference, string fieldName) in GetRequiredReferences())
             {
-                Debug.LogError($"{name}: no game screen assigned.", this);
+                if (!reference)
+                {
+                    Debug.LogError($"{name}: game not started, '{fieldName}' is not assigned.", this);
+                    referencesAssigned = false;
+                }
+            }
+
+            if (!referencesAssigned)
+            {
                 return false;
             }
 
-            if (!_zoneBar || _zoneBar.CellCount < 1)
+            if (_zoneBar.CellCount < 1)
             {
                 Debug.LogError($"{name}: the zone bar needs at least one zone cell.", this);
-                return false;
-            }
-
-            if (!_zoneConfig)
-            {
-                Debug.LogError($"{name}: no zone config assigned.", this);
                 return false;
             }
 

@@ -1,3 +1,4 @@
+using System.IO;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -7,6 +8,12 @@ namespace Vertigo.Tests.EditMode
 {
     public class AndroidPlayerSettingsTests
     {
+        #region Constants
+
+        private const string PROJECT_SETTINGS_PATH = "ProjectSettings/ProjectSettings.asset";
+
+        #endregion
+
         #region Tests
 
         // Without it Android letterboxes the game in split screen, on foldables and whenever the display size changes.
@@ -42,6 +49,16 @@ namespace Vertigo.Tests.EditMode
             GraphicsDeviceType[] graphicsApis = PlayerSettings.GetGraphicsAPIs(BuildTarget.Android);
             Assert.AreEqual(GraphicsDeviceType.OpenGLES3, graphicsApis[0]);
             CollectionAssert.Contains(graphicsApis, GraphicsDeviceType.Vulkan);
+        }
+
+        // A game in the background should stop its loop and its tweens, not keep using the battery.
+        // Read from the file the build uses: the test runner itself turns the setting on while tests run.
+        [Test]
+        public void Game_PausesInTheBackground()
+        {
+            string projectSettings = File.ReadAllText(PROJECT_SETTINGS_PATH);
+
+            StringAssert.Contains("\n  runInBackground: 0\n", projectSettings, "The game keeps running in the background.");
         }
 
         #endregion

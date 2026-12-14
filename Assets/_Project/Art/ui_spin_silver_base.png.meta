@@ -129,8 +129,8 @@ TextureImporter:
       name: ui_spin_silver_base_0
       rect:
         serializedVersion: 2
-        x: 7
-        y: 1
+        x: 6
+        y: 8
         width: 471
         height: 471
       alignment: 0
