@@ -2,9 +2,9 @@
 
 A wheel of fortune risk game inspired by Critical Strike's card game, made with **Unity 2021.3.45f2 LTS**, C#, DOTween, TextMeshPro and Addressables. Landscape, for Android.
 
-**APK:** [Release v2.0](https://github.com/sevvaaal/VertigoWheelGame/releases) · **Video:** [`Media/vertigo_gameplay.mp4`](Media/vertigo_gameplay.mp4) (recorded from the Android build)
+**APK:** [Release v3.0](https://github.com/sevvaaal/VertigoWheelGame/releases/tag/v3.0) · **Video:** [`Media/vertigo_gameplay.mp4`](Media/vertigo_gameplay.mp4) (recorded from the Android build)
 
-> **This is the revised version (v2.0).** Every point from the technical review is addressed. See [What changed in this revision](#what-changed-in-this-revision), which follows the review's tables A to F.
+> **This is the second revision (v3.0).** Every point from both technical reviews is addressed. See [What changed in revision 2](#what-changed-in-revision-2) for the latest review, and [How the review criteria are met](#how-the-review-criteria-are-met) for the first review's tables A to F.
 
 | 20:9 | 16:9 | 4:3 |
 |---|---|---|
@@ -26,7 +26,31 @@ All three are the same moment of one Android run (zone 5, a safe zone), captured
 - **Android:** install the APK from the Release (ARM64, Android 7.1+).
 - **Tests:** Window > General > Test Runner, then **EditMode > Run All** and **PlayMode > Run All**.
 
-## What changed in this revision
+## What changed in revision 2
+The second review asked for ten changes and a smoother spin. Each row says what changed and what keeps it from coming back.
+
+| # | Request | What changed | Kept by |
+|---|---|---|---|
+| 1 | Leave only on safe and super zones, while the wheel is still | Each zone type asset has an **Allows Leave** flag (`ZoneTypeSO.AllowsLeave`, on for `SafeZone` and `SuperZone`). `GameController` hands the zone type to `GameStateMachine.SetZone` on every zone change, and `(Idle, Leave)` only fires when the flag is on. The Leave button follows `GameStateChangedEvent.CanLeave`. | `GameStateMachineTests`, `ZoneConfigAssetTests` |
+| 2 | Rewrite the test that allowed Leave on a normal zone; update the README | `Leave_OnNormalZone_IsBlocked` replaces it. Leave is also tested on a safe zone, on a super zone and on every zone up to the first super zone; the tests that left on zone 2 now leave on a safe zone. The rules, the state diagram and the interpretations below follow the new rule. | `GameFlowTests` |
+| 3 | `GameStateMachine` behind an interface, injected | `IGameStateMachine`, which `GameController` receives through `Construct` like its other dependencies. | `GameFlowTests` |
+| 4 | `SpinResultPresenter` depends on view interfaces | `IWheelView`, `IRewardListView` and `IRewardFlyEffect` return coroutines rather than DOTween tweens. The presenter has no Inspector fields; `GameBootstrapper` passes them in through `Construct`. | `SpinResultPresenterTests` (with fakes) |
+| 5 | Currency and item behaviour in reward type data, no ternary in `Wallet` | `RewardCategorySO` assets (`Currency`, `Item`) replace the `RewardKind` enum. The wallet keeps amounts per category, and `WalletView` lists the category set in its Inspector. A reward type without a category stops the game at startup. | `WalletTests`, `ZoneDataValidationTests`, `ZoneConfigAssetTests` |
+| 6 | Use `TrySpend` or remove it | Removed with its tests: nothing in the game spends currency. | |
+| 7 | Popup buttons as `ButtonView` | Restart and Play Again are `RestartButtonView`s: they publish `RestartRequestedEvent` and are on only when `CanRestart`. `BombPopup` and `CollectPopup` no longer touch buttons, and `UIChildFinder` is gone. `ButtonView.Awake` is the only `AddListener` in the game. | `GameStateMachineTests`, `GameFlowTests` |
+| 8 | Unity 2021.3.45f2 LTS | The project runs on 2021.3.45f2. Scenes, prefabs, GUIDs and settings carried over. TextMesh Pro's wrapping and kerning settings were moved to the fields 2021 reads, and the scene and prefabs were saved again in 2021 format. | All tests run on 2021.3.45f2 |
+| 9 | Load the icons with Addressables | The reward icons are their own atlas in the `RewardIcons` group, loaded by `AddressableIconProvider` before the game starts (see **Addressables** under [E. Code standards](#e-code-standards)). | `AddressableIconProviderTests`, `RewardIconAssetTests` |
+| 10 | Comments only explain why; no references to the review; no single-letter loop variables | Comments that restated the code or pointed at the review are removed. Loop indices are named after what they count (`sliceIndex`, `rewardIndex`, `tierIndex`, `cellIndex`…). | |
+| | The spin looked jumpy | Two causes. Android ran at 30 fps because no frame rate was set, and the old `OutCubic` spin started at about 2,000°/s, more than a slice per frame. The game now asks for 60 fps, and the spin has a short wind-up, the spin itself on an `AnimationCurve` measured from where the wheel is, and a settle onto the slice. Its peak speed is capped at 650°/s (see **Spin result** under [C. Architecture](#c-architecture)). | `SpinMotionTests` |
+
+Found and fixed along the way:
+- Moving the icons out of `UIAtlas` repacked it, and in the build its tight sprite meshes let neighbouring sprites show in transparent corners around the wheel. Every UI sprite now uses a Full Rect mesh (`UISpriteImportTests`).
+- The move to 2021 lost the Android **Resizable Window** setting, because Unity 2021 stores it under another name, so Android letterboxed the game in split screen and when the display size changed. It is on again, and `AndroidPlayerSettingsTests` now checks it along with the orientation, IL2CPP and ARM64, and the graphics API order.
+- After the splash screen, the views showed for a moment before the icons had loaded (empty slices, a zone bar of zeros). The game screen now stays hidden until the game starts, then fades in.
+- With the move to 2021 the Input System went down to 1.14, which logs a `NullReferenceException` whenever the display size changes (split screen, foldables). The fix is in Input System 1.20, which needs Unity 2022.3. The game only needs taps on UI buttons, so it now uses Unity's built-in input with the `StandaloneInputModule`, and the Input System package is removed.
+- The buttons start off and turn on with the first game state, so nothing can be pressed while the icons load.
+
+## How the review criteria are met
 
 ### A. Gameplay
 | Criterion | How it is met |
@@ -72,16 +96,16 @@ All three are the same moment of one Android run (zone 5, a safe zone), captured
 | **Constants** | Magic numbers moved to serialized fields (with bounds) or named constants. |
 | **Number format** | `NumberFormatter` is the single place amounts become text: `x19,500` on the wheel, `19,500` in the panels. It uses a fixed culture, so a Turkish phone shows the same (tested). |
 | **Pooling** | The wheel reuses its slice objects between zones. Reward rows (rewards panel, collect popup, wallet) come from `RewardRowPool` and flying icons from a pool in `RewardFlyEffect`, both built on Unity's `ObjectPool<T>`. |
-| **Addressables** | The 11 reward icons live in their own atlas, `RewardIconsAtlas`, the only entry of the `RewardIcons` Addressables group (Addressables 1.21.21, built with the player). A `RewardTypeSO` holds an `AssetReferenceAtlasedSprite`, not the sprite, so nothing in the scene pulls the icons into the player: they ship once, in the bundle. Before the game starts, `GameBootstrapper` has `AddressableIconProvider` load the icons of every wheel in the `ZoneConfig` in parallel; the buttons stay off until then, and if an icon fails to load the game does not start. The views ask `IIconProvider` for icons, and the handles are released when the scene closes. Wheel art and the bomb icon stay in `UIAtlas`, because the scene and prefabs use them directly. Tested in `AddressableIconProviderTests` (loads every icon through the real settings) and `RewardIconAssetTests` (the atlas is addressable, every reward type points into it, and no build scene or `UIAtlas` holds a second copy). |
+| **Addressables** | The 11 reward icons live in their own atlas, `RewardIconsAtlas`, the only entry of the `RewardIcons` Addressables group (Addressables 1.21.21, built with the player). A `RewardTypeSO` holds an `AssetReferenceAtlasedSprite`, not the sprite, so nothing in the scene pulls the icons into the player: they ship once, in the bundle. Before the game starts, `GameBootstrapper` has `AddressableIconProvider` load the icons of every wheel in the `ZoneConfig` in parallel. The game screen stays hidden until then and fades in once the game has started, so no view is ever seen before its first state; if an icon fails to load, the game does not start. The views ask `IIconProvider` for icons, and the handles are released when the scene closes. Wheel art and the bomb icon stay in `UIAtlas`, because the scene and prefabs use them directly. Tested in `AddressableIconProviderTests` (loads every icon through the real settings) and `RewardIconAssetTests` (the atlas is addressable, every reward type points into it, and no build scene or `UIAtlas` holds a second copy). |
 | **Sprite meshes** | Every UI sprite imports with a Full Rect mesh. A UI `Image` draws the sprite's whole rectangle, while an atlas packs a tight sprite by its outline, so its neighbours end up in its transparent corners and show on screen; this only shows in a build. Kept by `UISpriteImportTests`. |
 
 ### F. Delivery
 | Criterion | How it is met |
 |---|---|
-| **Branch** | All revision work was done on the `revision` branch and merged into `main` through a pull request. |
+| **Branch** | Each revision was made on its own branch (`revision`, then `revision-2`) and merged into `main` through a pull request. |
 | **Repo cleanup** | TextMesh Pro examples, the unused `InputSystem_Actions` template and the test-only `startZone` field are removed. |
-| **Tests** | **102 EditMode + 11 PlayMode tests.** The PlayMode tests run the real `GameController` with the real `ZoneConfig`: spin result, bomb flow, restart, Leave rule (blocked on normal zones, allowed on safe and super zones, checked on every zone up to the first super zone) and wallet. |
-| **Release** | New [Release v2.0](https://github.com/sevvaaal/VertigoWheelGame/releases) with the APK; new gameplay video and screenshots at all three ratios. |
+| **Tests** | **106 EditMode + 11 PlayMode tests.** The PlayMode tests run the real `GameController` with the real `ZoneConfig`: spin result, bomb flow, restart, Leave rule (blocked on normal zones, allowed on safe and super zones, checked on every zone up to the first super zone) and wallet. |
+| **Release** | New [Release v3.0](https://github.com/sevvaaal/VertigoWheelGame/releases/tag/v3.0) with the APK; new gameplay video and screenshots at all three ratios. |
 
 ## Architecture
 
@@ -116,7 +140,7 @@ stateDiagram-v2
 
 | Layer | Contents |
 |---|---|
-| **Bootstrap** | `GameBootstrapper`: the composition root. It validates the config, creates the plain C# objects, hands every dependency in through `Construct`, and starts the game once the reward icons have loaded. |
+| **Bootstrap** | `GameBootstrapper`: the composition root. It validates the config, creates the plain C# objects, hands every dependency in through `Construct`, and starts the game, and shows its screen, once the reward icons have loaded. |
 | **Core** | `EventBus`, `NumberFormatter`, `ReferenceValidator`. |
 | **Data** (ScriptableObjects) | `RewardTypeSO` (addressable icon and `RewardCategorySO`), `WheelSO` (rewards and bomb slots), `ZoneTypeSO` (interval, bomb count, color, wheel tiers), `ZoneConfigSO`. All editable in the Inspector and validated. |
 | **Gameplay** (plain C#, except the controller) | `GameStateMachine`, `SpinResolver`, `ZoneRules`, `RunProgress`, `RunInventory`, `GameController`, and the events. |
@@ -166,7 +190,7 @@ Assets/_Project/
 │   ├── Gameplay/   GameController, GameStateMachine, SpinResolver, ZoneRules, RunProgress, RunInventory, Events/
 │   └── UI/         views, popups, buttons, pools
 └── Tests/
-    ├── EditMode/   Vertigo.Tests.EditMode: rules, state machine, event bus, data validation, wallet, result presenter, spin motion, formatter, icon and sprite assets
+    ├── EditMode/   Vertigo.Tests.EditMode: rules, state machine, event bus, data validation, wallet, result presenter, spin motion, formatter, icon and sprite assets, Android player settings
     └── PlayMode/   Vertigo.Tests.PlayMode: the game flow through the real GameController, icon loading through Addressables
 ```
 
@@ -189,5 +213,5 @@ Assets/_Project/
 - **Wallet panel.** The panel lists the `Currency` category. Collected items are stored in the wallet as well (`Wallet.GetAmounts(Item)`), only not listed.
 
 ## Android build notes
-- IL2CPP, ARM64, landscape only (both landscape sides). Version 2.0 (version code 2).
+- IL2CPP, ARM64, landscape only (both landscape sides), resizable window. Version 3.0 (version code 3).
 - Graphics APIs: **OpenGL ES 3 first, Vulkan second.** The Android emulator on macOS showed a blank screen with Vulkan; OpenGL ES 3 works on the emulator and on every phone.

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 using Vertigo.Content;
 using Vertigo.Core;
@@ -41,11 +42,17 @@ namespace Vertigo.Bootstrap
         [SerializeField] private RewardListView _rewardList;
         [SerializeField] private WalletView _walletView;
 
+        [Header("Screen")]
+        [Tooltip("Hidden until the game starts, so the views never show before their first state.")]
+        [SerializeField] private CanvasGroup _gameScreen;
+        [SerializeField, Min(0f)] private float _revealDuration = 0.25f;
+
         #endregion
 
         #region Fields
 
         private AddressableIconProvider _iconProvider;
+        private Tween _revealTween;
 
         #endregion
 
@@ -68,6 +75,7 @@ namespace Vertigo.Bootstrap
             ReferenceValidator.Require(this, _playAgainButton, nameof(_playAgainButton));
             ReferenceValidator.Require(this, _rewardList, nameof(_rewardList));
             ReferenceValidator.Require(this, _walletView, nameof(_walletView));
+            ReferenceValidator.Require(this, _gameScreen, nameof(_gameScreen));
         }
 
         private void Awake()
@@ -81,6 +89,7 @@ namespace Vertigo.Bootstrap
                 return;
             }
 
+            SetScreenVisible(false);
             _iconProvider = new AddressableIconProvider();
             EventBus eventBus = new EventBus();
             GameStateMachine stateMachine = new GameStateMachine(eventBus);
@@ -120,14 +129,17 @@ namespace Vertigo.Bootstrap
             {
                 Debug.LogError($"{name}: game not started, reward icons are missing.", this);
                 StopGame();
+                SetScreenVisible(true);
                 yield break;
             }
 
             _gameController.StartGame();
+            RevealScreen();
         }
 
         private void OnDestroy()
         {
+            _revealTween?.Kill();
             _iconProvider?.Dispose();
         }
 
@@ -142,8 +154,28 @@ namespace Vertigo.Bootstrap
             _leaveButton.gameObject.SetActive(false);
         }
 
+        private void SetScreenVisible(bool isVisible)
+        {
+            _gameScreen.alpha = isVisible ? 1f : 0f;
+            _gameScreen.interactable = isVisible;
+            _gameScreen.blocksRaycasts = isVisible;
+        }
+
+        private void RevealScreen()
+        {
+            _gameScreen.interactable = true;
+            _gameScreen.blocksRaycasts = true;
+            _revealTween = _gameScreen.DOFade(1f, _revealDuration);
+        }
+
         private bool IsSetupValid()
         {
+            if (!_gameScreen)
+            {
+                Debug.LogError($"{name}: no game screen assigned.", this);
+                return false;
+            }
+
             if (!_zoneBar || _zoneBar.CellCount < 1)
             {
                 Debug.LogError($"{name}: the zone bar needs at least one zone cell.", this);
